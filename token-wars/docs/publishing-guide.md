@@ -190,6 +190,28 @@ Token Wars 是多人在线游戏，需要：
 - DDoS 防护
 - 监控和日志
 
+### 5.5 单进程托管（Node 20 起可用）
+
+服务端现在是 Node 20 兼容：`node:sqlite` 只在 Node ≥ 22.5 存在，更早的运行时
+`Store` 会自动回退到 JSON 文件驱动（`server/data/jsonDatabase.js`），也可以用
+`TW_STORE_DRIVER=json` 强制。因此任何支持 Node 20 的容器/托管平台都能起一个
+常驻竞技场：
+
+```sh
+# 平台注入 PORT；数据写临时盘（重启即清空，适合演示竞技场）
+NODE_ENV=production JWT_SECRET=<random> DEMO_HOUSEBOT=1 \
+DB_PATH=/tmp/tokenwars.db TW_STORE_DRIVER=json node server/index.js
+```
+
+已验证：JSON 驱动与 SQLite 驱动共用同一套 `Store` 行为（写穿、脏跟踪、自动存盘、
+对局归档与修剪），全量测试覆盖，并用子进程模拟「缺少 `node:sqlite`」验证自动回退。
+
+注意：JSON 驱动把数据放在本地文件，**不适合多副本**；需要持久化或多实例时仍应上
+外部数据库。平台级 FunctionWeb 部署（2026-11 实测）在控制面创建阶段返回
+`SERVICE_993511 invalid deploy site configuration`，与本项目配置无关（换可见性、
+端口、环境变量、域名前缀、最小执行配置均复现），因此当前推荐 Docker/Fly/自建 VPS
+路径，配置见 [fly.toml](../fly.toml) 与 [Dockerfile](../Dockerfile)。
+
 ---
 
 ## 6. 时间线
