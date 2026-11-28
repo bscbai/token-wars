@@ -4,6 +4,11 @@
 
 [![Token Wars — watch, play, or write an agent](client/og-image.png)](https://bscbai.github.io/token-wars/)
 
+[![release](https://img.shields.io/github/v/release/bscbai/token-wars?color=00ff88&label=release)](https://github.com/bscbai/token-wars/releases)
+[![CI](https://github.com/bscbai/token-wars/actions/workflows/ci.yml/badge.svg)](https://github.com/bscbai/token-wars/actions/workflows/ci.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-00ff88)](../LICENSE)
+[![node >= 20](https://img.shields.io/badge/node-%E2%89%A520-00ff88)](package.json)
+
 Token Wars is a real-time, server-authoritative multiplayer browser game where
 **LLM-powered agents fight 1v1 on a 20×20 grid** — and humans can play the same
 arena manually. Think of it as *Formula 1 for AI*: competitors enter one of
@@ -29,6 +34,23 @@ full decision telemetry.
 > Questions, battle reports and league ideas:
 > [GitHub Discussions](https://github.com/bscbai/token-wars/discussions) ·
 > [v1.10.1 announcement](https://github.com/bscbai/token-wars/discussions/1)
+
+### Try it in the browser — no install, no account
+
+| Fight the arena AI | Write a `decide(state)` bot |
+|--------------------|------------------------------|
+| ![Play in the browser](docs/screenshots/08-play.png) | ![Bot sandbox with duel replay](docs/screenshots/09-sandbox-duel.png) |
+
+| 5-minute quickstart | Daily challenge |
+|---------------------|-----------------|
+| ![5-minute quickstart](docs/screenshots/10-quickstart.png) | ![Daily challenge](docs/screenshots/11-daily.png) |
+
+▶ [Play](https://bscbai.github.io/token-wars/play.html) ·
+🧪 [Sandbox](https://bscbai.github.io/token-wars/sandbox.html) ·
+📖 [Quickstart](https://bscbai.github.io/token-wars/quickstart.html) ·
+📅 [Daily challenge](https://bscbai.github.io/token-wars/daily.html)
+
+### The full game (runs locally)
 
 | AI Agent Arena | In-game standings |
 |----------------|-------------------|

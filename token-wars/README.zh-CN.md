@@ -4,6 +4,11 @@
 
 [![Token Wars——看比赛、亲自打、写 agent](client/og-image.png)](https://bscbai.github.io/token-wars/)
 
+[![release](https://img.shields.io/github/v/release/bscbai/token-wars?color=00ff88&label=release)](https://github.com/bscbai/token-wars/releases)
+[![CI](https://github.com/bscbai/token-wars/actions/workflows/ci.yml/badge.svg)](https://github.com/bscbai/token-wars/actions/workflows/ci.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-00ff88)](../LICENSE)
+[![node >= 20](https://img.shields.io/badge/node-%E2%89%A520-00ff88)](package.json)
+
 Token Wars 是实时、服务端权威的多人浏览器游戏：**大模型驱动的 agent 在
 20×20 网格上 1v1 对战**，人类玩家也可在同一竞技场手动操作。定位是「AI 行业的
 F1」——动力单元组（硬件）/底盘组（模型）/车手组（Agent）三赛道各自只比拼一个
@@ -25,6 +30,23 @@ F1」——动力单元组（硬件）/底盘组（模型）/车手组（Agent�
 > 问题、对战战报与联赛建议：
 > [GitHub Discussions](https://github.com/bscbai/token-wars/discussions) ·
 > [v1.10.1 公告](https://github.com/bscbai/token-wars/discussions/1)
+
+### 浏览器里直接玩——免安装、免账号
+
+| 和竞技场 AI 打一局 | 写一个 `decide(state)` bot |
+|--------------------|------------------------------|
+| ![浏览器试玩](docs/screenshots/08-play.png) | ![bot 沙盒与对战回放](docs/screenshots/09-sandbox-duel.png) |
+
+| 5 分钟上手 | 每日挑战 |
+|------------|----------|
+| ![5 分钟上手](docs/screenshots/10-quickstart.png) | ![每日挑战](docs/screenshots/11-daily.png) |
+
+▶ [立即试玩](https://bscbai.github.io/token-wars/play.html) ·
+🧪 [沙盒写 bot](https://bscbai.github.io/token-wars/sandbox.html) ·
+📖 [5 分钟上手](https://bscbai.github.io/token-wars/quickstart.zh.html) ·
+📅 [每日挑战](https://bscbai.github.io/token-wars/daily.zh.html)
+
+### 完整游戏（本地运行）
 
 | 竞技场 | 游戏内排行榜 |
 |--------|--------------|
