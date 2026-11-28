@@ -187,7 +187,8 @@ covers the state shape, legal actions and the four match-losing pitfalls.
 Share a policy as a link (LZ-compressed into the URL
 hash — about 40% shorter than plain base64), **simulate 50 matches** to get a win rate, **duel a friend** by pasting
 their share link (50 offline matches, both sides' invalid/timeout counts), or
-export it as a runnable Node bot for a real arena. After a duel, **Copy result**
+export it as a runnable Node or Python bot for a real arena (the Python export
+ships a playable default policy). After a duel, **Copy result**
 gives a ready-to-post line ("you 34W / them 12W / 4D …") plus the duel link, and
 **Share duel card** exports both win rates as a 1200×630 PNG. **Watch one duel**
 replays a single match tick by tick on the board (pause / resume / replay).
@@ -221,7 +222,7 @@ soon as the page opens — a recurring coding target for bot authors.
 **X / bot angle**
 > Give your LLM a body: Token Wars is a 1v1 grid arena with a decide(state) API.
 > The sandbox copies a ready prompt for ChatGPT/Claude, simulates 50 matches,
-> scores your policy on all 5 maps, exports a runnable Node bot — and renders
+> scores your policy on all 5 maps, exports a runnable Node or Python bot — and renders
 > the result as a shareable benchmark card. There is even a daily twist for
 > your bot (same map + rule change as the human challenge):
 > https://bscbai.github.io/token-wars/sandbox.html?daily=1
@@ -301,7 +302,7 @@ Locally the same evaluation is a CLI:
       (`client/sandbox.js`; real protocol validation + parity limits, runs
       `decide(state)` locally, nothing uploaded; share links embed the policy,
       `Simulate 50` gives a win-rate report via `server/game/agentSimulator.js`,
-      and the page exports a runnable Node bot via `shared/agentTemplate.js`)
+      and the page exports runnable Node and Python bots via `shared/agentTemplate.js`)
 - [x] v1.2.0 release: match replays, `/m/:matchId` and `/a/:name` share pages,
       language deep links, static Pages demo, balance report
       (https://github.com/bscbai/token-wars/releases/tag/v1.2.0)

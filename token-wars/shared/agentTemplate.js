@@ -85,4 +85,171 @@ socket.on('disconnect', (reason) => console.log(\`[agent] disconnected: \${reaso
 `;
 }
 
-module.exports = { renderAgentSource };
+module.exports = { renderAgentSource, renderPythonAgentSource };
+
+/**
+ * 把沙盒策略导出为可运行的 Python 参赛 bot。
+ *
+ * 语言不通，无法直接搬运 decide()，因此：
+ *   - 生成的文件自带一个「追赶 + 普攻 + 低血举盾」的可用默认策略（与沙盒均衡预设同思路）
+ *   - 用户导出的 JS 策略以注释形式附在文件末尾，便于照着改写
+ * 运行：pip install "python-socketio[client]" && BOT_URL=... BOT_TOKEN=... python token-wars-agent.py
+ *
+ * @param {string} decideSource 用户策略源码（JS，仅作为参考注释）
+ * @returns {string} 完整 Python 脚本
+ */
+function renderPythonAgentSource(decideSource) {
+  const code = String(decideSource || '').trim();
+  const reference = code
+    ? code.split('\n').map((line) => `# ${line}`).join('\n')
+    : '# (no policy was exported)';
+  return `#!/usr/bin/env python3
+"""Token Wars agent — exported from the browser sandbox.
+
+Run:
+    pip install "python-socketio[client]"
+    BOT_URL=http://localhost:3000 BOT_TOKEN=<botToken> python token-wars-agent.py
+
+Get a botToken: POST /api/auth/register then POST /api/bot/token (Bearer JWT).
+Docs: https://github.com/bscbai/token-wars/blob/main/token-wars/docs/agent-quickstart.md
+
+The default decide() below already plays a decent match (chase, burst in range,
+shield when low). Replace it with your own logic — the JavaScript policy you
+exported was kept at the bottom of this file as a reference.
+"""
+
+import os
+import sys
+
+import socketio
+
+URL = os.environ.get("BOT_URL", "http://localhost:3000")
+TOKEN = os.environ.get("BOT_TOKEN")
+PROTOCOL_VERSION = 1
+
+if not TOKEN:
+    sys.exit("Missing BOT_TOKEN env var (see the header of this file).")
+
+# The invite carries the arena map; bot:state itself has no map, so we merge it
+# into state["map"] to keep one policy working in both sandbox and arena.
+map_info = None
+
+
+# --- your policy -------------------------------------------------------------
+def decide(state):
+    """Chase the enemy, burst/attack in range, shield when low."""
+    me = state["you"]
+    foe = state["enemy"]
+    arena = state.get("map") or {"width": 20, "height": 20, "obstacles": []}
+
+    def cooldown(skill_id):
+        for skill in me["skills"]:
+            if skill["id"] == skill_id:
+                return skill["cooldownRemaining"]
+        return 0
+
+    dist = abs(me["x"] - foe["x"]) + abs(me["y"] - foe["y"])
+    if dist <= 2:
+        if cooldown("token_burst") == 0:
+            return {"type": "skill", "id": "token_burst"}
+        if cooldown("basic_attack") == 0:
+            return {"type": "attack"}
+    if me["hp"] < 40 and not me["shieldActive"] and cooldown("shield") == 0:
+        return {"type": "shield"}
+
+    blocked = {(x, y) for x, y in arena.get("obstacles", [])}
+
+    def step(dx, dy):
+        if dx == 0 and dy == 0:
+            return None
+        x, y = me["x"] + dx, me["y"] + dy
+        if x < 0 or y < 0 or x >= arena["width"] or y >= arena["height"]:
+            return None
+        if (x, y) in blocked:
+            return None
+        return {"type": "move", "x": x, "y": y}
+
+    dx = (foe["x"] > me["x"]) - (foe["x"] < me["x"])
+    dy = (foe["y"] > me["y"]) - (foe["y"] < me["y"])
+    if dx == 0 and dy == 0:
+        return {"type": "idle"}
+    if abs(foe["y"] - me["y"]) > abs(foe["x"] - me["x"]):
+        return step(0, dy) or step(dx, 0) or {"type": "idle"}
+    return step(dx, 0) or step(0, dy) or {"type": "idle"}
+# -----------------------------------------------------------------------------
+
+
+sio = socketio.Client(reconnection=True)
+
+
+@sio.event(namespace="/bot")
+def connect():
+    print("[agent] connected; waiting for a match...")
+
+
+@sio.event(namespace="/bot")
+def disconnect():
+    print("[agent] disconnected")
+
+
+@sio.on("bot:match_invite", namespace="/bot")
+def on_match_invite(invite):
+    global map_info
+    map_info = invite.get("map")
+    print(f"[agent] invited to {invite['matchId']} as {invite['role']}")
+    sio.emit(
+        "bot:match_accept",
+        {"protocolVersion": PROTOCOL_VERSION, "matchId": invite["matchId"]},
+        namespace="/bot",
+    )
+
+
+@sio.on("bot:state", namespace="/bot")
+def on_state(state):
+    action = {"type": "idle"}
+    try:
+        merged = dict(state)
+        merged["map"] = map_info
+        action = decide(merged)
+    except Exception as exc:  # one bad decision must not kill the bot
+        print("[agent] decide() threw:", exc)
+    sio.emit(
+        "bot:action",
+        {
+            "protocolVersion": PROTOCOL_VERSION,
+            "matchId": state["matchId"],
+            "tick": state["tick"],
+            "action": action,
+            "tokensUsed": 0,
+        },
+        namespace="/bot",
+    )
+
+
+@sio.on("bot:match_end", namespace="/bot")
+def on_match_end(msg):
+    print(f"[agent] {msg['matchId']} -> {msg['result']}", msg.get("stats"))
+
+
+@sio.on("bot:error", namespace="/bot")
+def on_error(msg):
+    print("[agent] server error:", msg)
+
+
+if __name__ == "__main__":
+    # transports can be relaxed (e.g. remove the argument) if a proxy blocks
+    # WebSocket; Socket.IO then upgrades from HTTP long-polling instead.
+    sio.connect(
+        URL,
+        socketio_path="socket.io",
+        auth={"botToken": TOKEN},
+        transports=["websocket"],
+        namespaces=["/bot"],
+    )
+    sio.wait()
+
+
+# --- exported JavaScript policy (reference only, rewrite in Python) ----------
+${reference}
+`;
+}

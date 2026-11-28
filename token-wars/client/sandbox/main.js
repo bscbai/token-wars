@@ -19,7 +19,7 @@ const { executeAgentAction } = require('../../server/game/agentActionRules');
 const { validateActionMessage } = require('../../server/game/BotProtocol');
 const { simulateMatches, simulateMatchesBetween, simulateDuel } = require('../../server/game/agentSimulator');
 const { AI_MAPS } = require('../../shared/arenaMaps');
-const { renderAgentSource } = require('../../shared/agentTemplate');
+const { renderAgentSource, renderPythonAgentSource } = require('../../shared/agentTemplate');
 const { encodePolicy, decodePolicy } = require('../../shared/policyLink');
 
 const TICK_MS = 50;
@@ -146,6 +146,7 @@ const I18N = {
     reset: 'Reset',
     share: 'Copy share link',
     download: 'Download Node bot',
+    downloadPy: 'Download Python bot',
     simulate: 'Simulate 50',
     simAll: 'Simulate all 5 maps',
     simulatingAll: 'Simulating all 5 maps (20 matches each)…',
@@ -181,6 +182,8 @@ const I18N = {
       500&nbsp;ms per decision; here everything runs synchronously in one tab.
       <b>Copy share link</b> compresses your policy into the URL (nothing is stored);
       <b>Download Node bot</b> gives you a runnable competitor for a real arena;
+      <b>Download Python bot</b> ships the same skeleton plus a playable default
+      policy (your JS policy is kept as a reference comment);
       <b>Simulate 50</b> runs the same rules headlessly and reports win rate,
       invalid actions, timeouts and decision time — tune the policy, then export.
       <b>Copy LLM prompt</b> copies this whole spec, so you can ask ChatGPT or Claude for a policy and paste the code back.`,
@@ -220,6 +223,7 @@ const I18N = {
     shareCopied: 'Share link copied — it opens this policy and runs it.',
     copyLinkPrompt: 'Copy this link',
     downloaded: 'Downloaded token-wars-agent.js — run it with BOT_TOKEN=… node token-wars-agent.js',
+    downloadedPy: 'Downloaded token-wars-agent.py — pip install "python-socketio[client]", then BOT_URL=… BOT_TOKEN=… python token-wars-agent.py',
     simulating: 'Simulating 50 matches…',
     decodeFail: 'Could not decode an opponent policy from that link.',
     opponentLoaded: 'Opponent loaded — click "Duel 50".',
@@ -249,6 +253,7 @@ const I18N = {
     reset: '重置',
     share: '复制分享链接',
     download: '下载 Node bot',
+    downloadPy: '下载 Python bot',
     simulate: '模拟 50 场',
     simAll: '模拟五张地图',
     simulatingAll: '正在模拟五张地图（各 20 场）…',
@@ -284,6 +289,8 @@ const I18N = {
       这里全部在一个标签页内同步执行。
       <b>复制分享链接</b> 会把策略压缩进 URL（不存储任何内容）；
       <b>下载 Node bot</b> 生成可直接参赛的脚本；
+      <b>下载 Python bot</b> 生成同样的连接骨架，并内置一份可直接开打的 Python
+      策略（你的 JS 策略会以注释形式保留，方便改写）；
       <b>模拟 50 场</b> 用同一套规则无渲染跑 50 场，报告胜率、非法动作、超时与决策耗时——调好再导出。
       <b>复制 LLM 提示词</b> 会把整套说明复制走，可直接让 ChatGPT / Claude 写策略，再把代码粘回来。`,
     duelTitle: '与其他策略对战（50 场）',
@@ -321,6 +328,7 @@ const I18N = {
     shareCopied: '分享链接已复制——打开即可载入并运行该策略。',
     copyLinkPrompt: '复制此链接',
     downloaded: '已下载 token-wars-agent.js——用 BOT_TOKEN=… node token-wars-agent.js 运行',
+    downloadedPy: '已下载 token-wars-agent.py——先 pip install "python-socketio[client]"，再 BOT_URL=… BOT_TOKEN=… python token-wars-agent.py',
     simulating: '正在模拟 50 场…',
     decodeFail: '无法从该链接解析出对手策略。',
     opponentLoaded: '对手已载入——点击“对战 50 场”。',
@@ -810,19 +818,28 @@ async function copyShareLink() {
 }
 
 function downloadAgent() {
-  const src = renderAgentSource(normalizePolicyCode(ui.editor.value));
-  const blob = new Blob([src], { type: 'text/javascript' });
+  downloadBlob(renderAgentSource(normalizePolicyCode(ui.editor.value)), 'text/javascript', 'token-wars-agent.js');
+  ui.shareStatus.textContent = t('downloaded');
+}
+
+// Python 版：脚本本身带可玩的默认策略，导出的 JS 策略作为注释附在末尾
+function downloadPythonAgent() {
+  downloadBlob(renderPythonAgentSource(normalizePolicyCode(ui.editor.value)), 'text/x-python', 'token-wars-agent.py');
+  ui.shareStatus.textContent = t('downloadedPy');
+}
+
+function downloadBlob(src, type, filename) {
+  const blob = new Blob([src], { type });
   const href = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = href;
-  a.download = 'token-wars-agent.js';
+  a.download = filename;
   a.rel = 'noopener';
   a.style.display = 'none';
   document.body.appendChild(a); // 部分浏览器要求锚点在文档里才会触发下载
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(href), 2000);
-  ui.shareStatus.textContent = t('downloaded');
 }
 
 // 批量评估：暂停动画，直接跑 50 场，给出胜率与耗时（AI 作者调参用）
@@ -1623,6 +1640,7 @@ function boot() {
     reset: $('reset'),
     share: $('share'),
     download: $('download'),
+    downloadPy: $('downloadPy'),
     simulate: $('simulate'),
     simAll: $('simAll'),
     dailyRun: $('dailyRun'),
@@ -1700,6 +1718,7 @@ function boot() {
   ui.stop.addEventListener('click', () => { stop(); ui.reason.textContent = t('reasonStopped'); });
   ui.share.addEventListener('click', copyShareLink);
   ui.download.addEventListener('click', downloadAgent);
+  ui.downloadPy.addEventListener('click', downloadPythonAgent);
   ui.simulate.addEventListener('click', simulateBatch);
   ui.simAll.addEventListener('click', simulateAllMaps);
   ui.dailyRun.addEventListener('click', runDaily);

@@ -141,6 +141,20 @@ should path-find around `map.obstacles` (both sample bots use BFS; see
 [examples/sample-bot-node](../examples/sample-bot-node) and
 [examples/sample-bot-python](../examples/sample-bot-python)).
 
+### Prefer Python?
+
+The browser sandbox's **Download Python bot** emits the same skeleton plus a
+playable default `decide()` — your exported JS policy is kept at the bottom of
+the file as a comment so you can port it line by line:
+
+```bash
+pip install "python-socketio[client]"
+BOT_URL=http://localhost:3000 BOT_TOKEN=<botToken> python token-wars-agent.py
+```
+
+A fuller BFS implementation lives in
+[examples/sample-bot-python](../examples/sample-bot-python).
+
 ## 6. Test your policy before you deploy
 
 Export a `decide(state[, map])` function and evaluate it offline against the

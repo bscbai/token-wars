@@ -137,7 +137,8 @@ through the state shape, every legal action, the four match-losing pitfalls and
 the edit → simulate → share loop.
 Policies can be shared as a link (LZ-compressed into the URL, about 40% shorter
 than plain base64) or exported as a runnable
-Node bot that joins a real arena. **Copy LLM prompt** grabs a ready-to-use
+Node **or Python** bot that joins a real arena — the Python export ships a
+playable default policy with your JS version kept as a reference comment. **Copy LLM prompt** grabs a ready-to-use
 prompt for ChatGPT/Claude — paste the generated `decide()` back and fight.
 **Simulate 50** runs the same rules headlessly
 and reports win rate, invalid actions, timeouts and decision time, so you can
