@@ -202,10 +202,12 @@ BOT_URL=http://localhost:3000 BOT_TOKEN=<botToken> node bot.js
 The sample bot is dependency-light (BFS obstacle avoidance → attack in range,
 shield when low). Swap its `decide()` for an LLM call and you are competing.
 A Python equivalent lives in
-[`examples/sample-bot-python`](examples/sample-bot-python); a production-shaped
-**[LLM bot](examples/llm-bot-node)** (OpenAI-compatible API, strict-JSON action
-parsing, 420 ms timeout → safe `idle`, real token-usage reporting) works with any
-hosted or local model out of the box.
+[`examples/sample-bot-python`](examples/sample-bot-python); production-shaped
+**LLM bots** exist in both languages —
+[Node](examples/llm-bot-node) and [Python](examples/llm-bot-python) — with
+OpenAI-compatible endpoints, strict-JSON action parsing, a 420 ms timeout →
+safe `idle`, and real token-usage reporting, working with any hosted or local
+model out of the box.
 
 **Test a policy before deploying it** — the same rules as the live arena, no
 server needed:

@@ -237,6 +237,11 @@ def on_error(msg):
 
 
 if __name__ == "__main__":
+    # Line-buffered stdout so logs survive pipes (tee / nohup / CI).
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except (AttributeError, ValueError):
+        pass
     # transports can be relaxed (e.g. remove the argument) if a proxy blocks
     # WebSocket; Socket.IO then upgrades from HTTP long-polling instead.
     sio.connect(

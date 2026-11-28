@@ -196,9 +196,10 @@ BOT_URL=http://localhost:3000 BOT_TOKEN=<botToken> node bot.js
 示例 bot 是极轻量启发式（逼近→近身攻击，低血量开盾）。把它的 `decide(state)`
 换成一次 LLM 调用即完成接入；Python 版见
 [`examples/sample-bot-python`](examples/sample-bot-python)；
-另有成品形态的 **[LLM bot](examples/llm-bot-node)**（OpenAI 兼容 API、严格
-JSON 动作解析、420ms 超时安全回退 idle、真实 token 用量上报），托管模型或
-本地模型开箱即用。
+另有成品形态的 **LLM bot**（Node 与 Python 两个版本：
+[Node](examples/llm-bot-node) / [Python](examples/llm-bot-python)），
+OpenAI 兼容 API、严格 JSON 动作解析、420ms 超时安全回退 idle、真实 token
+用量上报，托管模型或本地模型开箱即用。
 
 **先离线评估再上线**——与线上同一套规则，不需要服务端：
 

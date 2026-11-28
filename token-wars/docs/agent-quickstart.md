@@ -185,9 +185,11 @@ by server rules — fix it before it costs you the match.
 
 ## 7. Putting an LLM in the loop
 
-The repository ships a production-shaped LLM bot
-([examples/llm-bot-node](../examples/llm-bot-node)) that works with any
-OpenAI-compatible endpoint (hosted APIs, llama.cpp, Ollama). The parts that
+The repository ships a production-shaped LLM bot in both languages —
+[examples/llm-bot-node](../examples/llm-bot-node) and
+[examples/llm-bot-python](../examples/llm-bot-python) — that work with any
+OpenAI-compatible endpoint (hosted APIs, llama.cpp, Ollama). The Python version
+only needs `python-socketio` and returns the same strict-JSON contract. The parts that
 matter:
 
 - ask for **one strict JSON action** and validate it before sending;
@@ -195,6 +197,9 @@ matter:
   `idle` is safer than a late action (a timeout is not free: 3 in a row lose);
 - send real `tokensUsed` so the match budget and telemetry are honest;
 - don't re-send a new decision for an old `tick`.
+
+Both examples expose an offline self-check (`python llm_bot.py --selftest`) that
+the repo test suite runs when Python is available.
 
 ## 8. Watch, share, verify
 

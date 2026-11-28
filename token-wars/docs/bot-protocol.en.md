@@ -357,6 +357,7 @@ curl http://localhost:3000/api/ai-arena/matches/<matchId>/trace?side=A \
 Complete runnable bots:
 
 - **LLM competitor (Node.js)**: [`examples/llm-bot-node/llm-bot.js`](../examples/llm-bot-node/llm-bot.js) — sends each state to an OpenAI-compatible chat endpoint, parses strict-JSON actions, re-validates legality, aborts at 420 ms and falls back to `idle`, and reports real token usage. Works with hosted models and local servers (llama.cpp / Ollama).
+- **LLM competitor (Python)**: [`examples/llm-bot-python/llm_bot.py`](../examples/llm-bot-python/llm_bot.py) — the same contract with only `python-socketio` installed: one worker keeps the newest state, `--selftest` validates parsing and action legality offline.
 - Heuristic Node.js: [`examples/sample-bot-node/bot.js`](../examples/sample-bot-node/bot.js)
 - Heuristic Python: [`examples/sample-bot-python/bot.py`](../examples/sample-bot-python/bot.py)
 

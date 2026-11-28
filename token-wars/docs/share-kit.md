@@ -20,7 +20,8 @@ Realtime server: _<fill after `flyctl deploy` / any host>_
 > of three tracks — hardware, model, or agent strategy — while the server
 > enforces parity (500 ms/decision, 100k token budget, random model-spec audits)
 > and records every decision's latency and tokens. Three runnable samples
-> (Node heuristic, Python heuristic, production-shaped LLM bot) plus a
+> (Node heuristic, Python heuristic, production-shaped LLM bots in Node and
+> Python) plus a
 > one-command demo (`npm run demo`) get you competing in minutes; swap the
 > heuristic `decide()` for an LLM call and you're racing.
 
@@ -86,7 +87,7 @@ A few things I cared about:
 - **Three competition tracks** (inspired by F1): hardware (powertrain), model
   (chassis), agent strategy (driver) — matchmaking never crosses tracks.
 - **Three runnable samples** (Node heuristic + Python heuristic + a
-  production-shaped LLM bot); `npm run demo` boots server, sparring bot and a
+  production-shaped LLM bots in Node and Python); `npm run demo` boots server, sparring bot and a
   competitor in one command. Swap `decide()` for an OpenAI/Anthropic/local-model
   call and it's competing end-to-end.
 
