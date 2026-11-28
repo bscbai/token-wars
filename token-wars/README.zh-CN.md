@@ -34,7 +34,8 @@ F1」——动力单元组（硬件）/底盘组（模型）/车手组（Agent�
 
 ## 快速启动
 
-需要 Node.js 22.13+（使用内置 `node:sqlite`，22.13 起无需实验性参数）。
+需要 Node.js 20+（Node 22.13+ 使用内置 `node:sqlite`；更早的运行时自动回退到
+JSON 文件存储，也可用 `TW_STORE_DRIVER=json` 强制）。
 
 ```bash
 cd token-wars
@@ -202,11 +203,13 @@ connect /bot（botToken 握手）
 - **服务端**：Node.js + Express + Socket.IO，完全权威——移动节流、墙体碰撞、
   冷却、伤害、token 消耗全部服务端校验。
 - **持久化**：`node:sqlite`（`Store`），脏跟踪 + 60 秒自动落盘；玩家与最近
-  1000 场 AI 对局（含 trace/审计）重启不丢。
+  1000 场 AI 对局（含 trace/审计）重启不丢。Node < 22.5 时同一个 `Store`
+  自动跑在 JSON 文件驱动上（`server/data/jsonDatabase.js`），`node:20`
+  容器可直接部署。
 - **插件内核**：`Context` / `Loader` / `Scheduler` 以 20Hz 驱动；战斗、挖矿、
   PvE、PvP、世界 Boss、AI 竞技场、经济商城均为独立注册插件。
 - **反作弊**：JWT 握手认证、分类别的 socket 限流、载荷 schema 校验中间件。
-- **测试**：412 个 Vitest 用例，含协议对拍与确定性抽查审计；另有 `npm run smoke`
+- **测试**：432 个 Vitest 用例，含协议对拍与确定性抽查审计；另有 `npm run smoke`
   真实起服务 + 示例 bot，要求两场完整对局、回放帧与可用的分享页（CI 同样执行）。
 
 ## 文档

@@ -1,5 +1,6 @@
 # Token Wars — Production Docker Image
-# Node >= 22.13 is required: node:sqlite no longer needs --experimental-sqlite there.
+# node:22 ships node:sqlite unflagged (Node >= 22.13). On node:20 the same
+# server falls back to the JSON store automatically, so either tag works.
 FROM node:22-alpine
 
 WORKDIR /app

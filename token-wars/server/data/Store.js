@@ -1,4 +1,15 @@
-const { DatabaseSync } = require('node:sqlite');
+let DatabaseSync;
+try {
+  ({ DatabaseSync } = require('node:sqlite'));
+} catch (_err) {
+  // Node < 22.5 没有 node:sqlite（Fly/Railway/容器常是 Node 20）：
+  // 回退到 JSON 文件驱动，接口与 SQL 子集完全对齐，见 jsonDatabase.js
+  DatabaseSync = require('./jsonDatabase').JsonDatabase;
+}
+// 显式覆盖（测试 / 部署排障用）：TW_STORE_DRIVER=json
+if (process.env.TW_STORE_DRIVER === 'json') {
+  DatabaseSync = require('./jsonDatabase').JsonDatabase;
+}
 const fs = require('fs');
 const path = require('path');
 const logger = require('../utils/logger');
@@ -15,7 +26,7 @@ const UPSERT_SQL = `INSERT INTO players (id, username, password_hash, data, crea
      last_login_at = excluded.last_login_at`;
 
 class Store {
-  constructor(dbPath = config.DB_PATH, { migrate = true } = {}) {
+  constructor(dbPath = config.DB_PATH, { migrate = true, driver } = {}) {
     this.dbPath = dbPath;
     this.migrate = migrate;
     this.players = new Map(); // id -> Player
@@ -23,7 +34,11 @@ class Store {
     this.dirty = new Set(); // player ids pending a write (flushed by autosave)
     this.saveInterval = null;
     this.closed = false;
-    this.db = new DatabaseSync(dbPath);
+    if (driver === 'json') {
+      this.db = new (require('./jsonDatabase').JsonDatabase)(dbPath);
+    } else {
+      this.db = new DatabaseSync(dbPath);
+    }
     this.db.exec(`
       PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS players (

@@ -42,7 +42,9 @@ full decision telemetry.
 
 ## Quick start
 
-Requires Node.js 22.13+ (uses the built-in `node:sqlite`, unflagged from 22.13).
+Requires Node.js 20+ (Node 22.13+ uses the built-in `node:sqlite`; older
+runtimes fall back to a JSON-file store automatically — see
+`TW_STORE_DRIVER=json`).
 
 ```bash
 cd token-wars
@@ -247,13 +249,14 @@ connect /bot (botToken handshake)
   server-side.
 - **Persistence**: SQLite via `node:sqlite` (`Store`), dirty-tracking + 60 s
   autosave; players and recent 1,000 AI matches (incl. traces/audits) survive
-  restarts.
+  restarts. On Node < 22.5 the same `Store` runs on a JSON-file driver
+  (`server/data/jsonDatabase.js`), so a plain `node:20` container works too.
 - **Plugin kernel**: `Context` / `Loader` / `Scheduler` at 20 Hz; gameplay ships
   as independently registered plugins (combat, mining, pve, pvp, worldboss,
   aiarena, economy-shop, …).
 - **Anti-cheat**: JWT handshake auth, per-category socket rate limiting,
   payload schema validation middleware.
-- **Tests**: 412 Vitest cases, including protocol parity tests and deterministic
+- **Tests**: 432 Vitest cases, including protocol parity tests and deterministic
   parity-audit tests — plus `npm run smoke`, a real-process check that boots the
   server, runs the sample bot and requires two completed matches, replay frames
   and a working share page (also part of CI).
