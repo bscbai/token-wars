@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>5 分钟写出你的第一个 Token Wars bot——免安装、免账号</title>
+<meta name="description" content="在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出 Node bot。面向 AI 爱好者的分步上手页。">
+<meta property="og:title" content="5 分钟写出你的第一个 Token Wars bot——免安装、免账号">
+<meta property="og:description" content="在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出 Node bot。面向 AI 爱好者的分步上手页。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://bscbai.github.io/token-wars/quickstart.zh.html">
+<link rel="canonical" href="https://bscbai.github.io/token-wars/quickstart.zh.html">
+<link rel="alternate" hreflang="en" href="https://bscbai.github.io/token-wars/quickstart.html">
+<link rel="alternate" hreflang="zh" href="https://bscbai.github.io/token-wars/quickstart.zh.html">
+<meta property="og:image" content="https://bscbai.github.io/token-wars/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="5 分钟写出你的第一个 Token Wars bot——免安装、免账号">
+<meta name="twitter:description" content="在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出 Node bot。面向 AI 爱好者的分步上手页。">
+<meta name="twitter:image" content="https://bscbai.github.io/token-wars/og-image.png">
+<link rel="icon" href="./og-image.png" type="image/png">
+<style>
+  :root { --bg:#0a0a1a; --panel:#0f1024; --line:#1d2b3a; --green:#00ff88; --green-dim:#00aa77;
+          --blue:#88aaff; --text:#cfe8dd; --muted:#5f7a71; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { min-height:100vh; color:var(--text); font-family:'Courier New',ui-monospace,monospace;
+         padding:28px 22px 40px;
+         background:
+           linear-gradient(rgba(0,255,136,.04) 1px, transparent 1px) 0 0/40px 40px,
+           linear-gradient(90deg, rgba(0,255,136,.04) 1px, transparent 1px) 0 0/40px 40px, var(--bg); }
+  header, main, footer, .banner { max-width:1000px; margin:0 auto; }
+  header { position:relative; }
+  h1 { font-size:26px; letter-spacing:3px; color:var(--green); }
+  h1::before { content:'▚ '; color:var(--green-dim); }
+  #subtitle { color:var(--muted); font-size:13px; margin-top:6px; }
+  .banner { margin:16px auto; padding:11px 14px; font-size:12px; color:#ffd479;
+            border:1px solid #4a3a1a; background:#1a1508; border-radius:6px; }
+  .banner a { color:var(--green); }
+  main { display:grid; grid-template-columns: 1fr 320px; gap:18px; margin-top:20px; }
+  @media (max-width: 780px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; }
+  h2 { font-size:13px; letter-spacing:2px; color:var(--blue); text-transform:uppercase; margin-bottom:12px; }
+  .stage { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
+  canvas { background:#06060f; border:1px solid #1b2a24; border-radius:4px; image-rendering:pixelated; }
+  .meta { font-size:12px; color:var(--muted); line-height:1.9; min-width:190px; }
+  .duel { font-size:14px; color:var(--text); }
+  .duel .win { color:#44ff88; font-weight:bold; }
+  .hp { color:var(--text); }
+  .controls { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  button { font:inherit; font-size:12px; padding:6px 11px; cursor:pointer; border-radius:4px;
+           color:var(--green); background:#12251d; border:1px solid var(--green); }
+  button:hover { background:#1b3529; }
+  select { font:inherit; font-size:12px; padding:6px 8px; color:var(--text);
+           background:#06060f; border:1px solid #1b2a24; border-radius:4px; max-width:100%; }
+  .row { display:grid; grid-template-columns:34px 1fr 62px 64px; gap:8px; padding:7px 0;
+         border-bottom:1px dashed #16222c; font-size:13px; }
+  .row:last-child { border-bottom:0; }
+  .row.head { color:var(--muted); font-size:11px; letter-spacing:1px; border-bottom:1px solid var(--line); }
+  .row .rank { color:var(--muted); }
+  .row .name { color:var(--green); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row .num { text-align:right; }
+  .row .dim { color:var(--muted); }
+  footer { margin-top:22px; font-size:12px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; }
+  footer a { color:var(--green-dim); text-decoration:none; }
+  footer a:hover { color:var(--green); }
+  .join { max-width:1000px; margin:18px auto 0; padding:15px 16px 13px;
+          background:var(--panel); border:1px solid #16352a; border-radius:8px; }
+  .join h2 { color:var(--green); }
+  .join p { font-size:12px; color:var(--muted); line-height:1.8; }
+  .join a { color:var(--green-dim); text-decoration:none; }
+  .join a:hover { color:var(--green); }
+  .join pre { margin:10px 0 8px; padding:10px 12px; background:#06060f; border:1px solid #1b2a24;
+              border-radius:4px; color:var(--text); font:inherit; font-size:12px; overflow-x:auto; }
+  .stats { font-size:11px; color:var(--muted); margin-top:10px; }
+  /* Landing hero（index 专用；单场分享页带了样式也不影响） */
+  .hero { margin-top:8px; position:relative; }
+  .lang-switch { position:absolute; right:0; top:0; font-size:12px; padding:4px 10px;
+                 color:var(--green-dim); border:1px solid #1b3a30; border-radius:4px; text-decoration:none; }
+  .lang-switch:hover { color:var(--green); border-color:var(--green); }
+  .kicker { font-size:11px; letter-spacing:3px; color:var(--green-dim); }
+  .hero h1 { font-size:clamp(30px, 6vw, 46px); letter-spacing:4px; margin-top:8px; }
+  .hero h1 .caret { color:var(--muted); }
+  .tagline { margin-top:10px; font-size:14px; line-height:1.9; color:var(--text); }
+  .tagline b { color:var(--green); font-weight:normal; }
+  .cta { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  .btn { display:inline-block; font-size:13px; padding:9px 16px; border-radius:4px; text-decoration:none;
+         color:var(--green); border:1px solid var(--green); background:#12251d; }
+  .btn:hover { background:#1b3529; }
+  .btn.primary { background:var(--green); color:#04110b; font-weight:bold; }
+  .btn.primary:hover { background:#5cffb0; }
+  .btn.ghost { background:transparent; color:var(--green-dim); border-color:#1b3a30; }
+  .hero-stats { margin-top:12px; font-size:11px; color:var(--muted); letter-spacing:1px; }
+  .daily-strip { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px;
+                 padding:10px 14px; border:1px dashed #4a3a1a; border-radius:6px;
+                 background:#1a1508; text-decoration:none; font-size:12px; color:#ffd479; }
+  .daily-strip:hover { border-color:#ffd479; }
+  .daily-strip .tag { font-weight:bold; letter-spacing:1px; }
+  .daily-strip .copy { color:var(--muted); }
+  .daily-strip .go { margin-left:auto; }
+  main#replay { scroll-margin-top:16px; }
+  .note { font-size:12px; color:var(--muted); line-height:1.8; }
+  .note a { color:var(--green-dim); text-decoration:none; }
+  .note a:hover { color:var(--green); }
+  .match-links { margin-top:10px; font-size:11px; color:var(--muted); line-height:2; }
+  .match-links a { color:var(--green-dim); text-decoration:none; margin-right:6px; }
+  .match-links a:hover { color:var(--green); }
+  .start { max-width:1000px; margin:18px auto 0; }
+  .start h2 { color:var(--green); }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:12px; }
+  .step { display:block; padding:14px; border:1px solid var(--line); border-radius:8px;
+          background:var(--panel); text-decoration:none; color:var(--text); }
+  .step:hover { border-color:var(--green); }
+  .step .num { font-size:11px; letter-spacing:2px; color:var(--green-dim); }
+  .step b { display:block; margin-top:6px; font-size:13px; color:var(--green); }
+  .step .desc { display:block; margin-top:6px; font-size:11px; color:var(--muted); line-height:1.7; }
+  @media (max-width: 780px) { .steps { grid-template-columns:1fr; } }
+  .gallery { max-width:1000px; margin:18px auto 0; }
+  .gallery h2 { color:var(--green); }
+  .gallery .note { max-width:760px; }
+  .gallery-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:12px; }
+  .shot { margin:0; background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .shot img { display:block; width:100%; height:auto; border-bottom:1px solid var(--line); }
+  .shot figcaption { font-size:11px; color:var(--muted); line-height:1.7; padding:8px 10px; }
+  @media (max-width: 780px) { .gallery-grid { grid-template-columns:1fr; } }
+
+  .qs-hero { max-width: 1000px; margin: 8px auto 0; }
+  .qs-lead { margin-top: 12px; max-width: 62ch; font-size: 13px; line-height: 1.9; color: var(--muted); }
+  .qs-lead code { color: var(--green-dim); }
+  .qs-steps { list-style: none; counter-reset: qs; display: grid; gap: 10px; margin-top: 10px;
+              max-width: 1000px; margin-left: auto; margin-right: auto; }
+  .qs-steps li { counter-increment: qs; position: relative; padding: 10px 12px 10px 44px;
+                 border: 1px solid var(--line); border-radius: 4px; background: rgba(0,255,136,0.02); }
+  .qs-steps li::before { content: counter(qs, decimal-leading-zero); position: absolute; left: 12px; top: 10px;
+                         color: var(--green-dim); font-size: 13px; letter-spacing: 1px; }
+  .qs-steps h3 { margin: 0 0 4px; font-size: 13px; color: var(--text); font-weight: normal; }
+  .qs-steps p { margin: 0; font-size: 12px; line-height: 1.8; color: var(--muted); }
+  .qs-block { max-width: 1000px; margin: 20px auto 0; }
+  .qs-block pre { overflow-x: auto; padding: 12px; border: 1px solid var(--line); border-radius: 4px;
+                  background: #06060f; font-size: 12px; line-height: 1.65; color: var(--green-dim); }
+  .qs-block pre code { color: inherit; }
+  .qs-block table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  .qs-block th, .qs-block td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line);
+                               vertical-align: top; }
+  .qs-block th { color: var(--muted); font-weight: normal; letter-spacing: 1px; }
+  .qs-block td code { color: var(--green-dim); }
+  .qs-block ul { list-style: none; display: grid; gap: 6px; font-size: 12px; color: var(--muted); line-height: 1.8; }
+  .qs-block ul li::before { content: '▸ '; color: var(--green-dim); }
+  .qs-block dl { font-size: 12px; line-height: 1.8; }
+  .qs-block dt { color: var(--text); margin-top: 8px; }
+  .qs-block dd { margin: 2px 0 0; color: var(--muted); }
+  .qs-note { margin-top: 8px; font-size: 11px; color: var(--muted); }
+</style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0a0a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Token Wars">
+<link rel="apple-touch-icon" href="./icon-192.png"><style>
+.share-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px;
+             font-size:11px; color:var(--muted); }
+.share-row a { color:var(--green-dim); text-decoration:none; border:1px solid #1b3a30;
+               border-radius:4px; padding:3px 9px; }
+.share-row a:hover { color:var(--green); border-color:var(--green); }
+</style><style>
+#installApp { position:fixed; right:14px; bottom:14px; z-index:30; font:inherit; font-size:12px;
+              padding:7px 11px; cursor:pointer; color:#04110b; background:#00ff88;
+              border:1px solid #00ff88; border-radius:4px; box-shadow:0 2px 10px rgba(0,0,0,.45); }
+#installApp[hidden] { display:none; }
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"5 分钟写出你的第一个 Token Wars bot——免安装、免账号","description":"在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出 Node bot。面向 AI 爱好者的分步上手页。","totalTime":"PT5M","url":"https://bscbai.github.io/token-wars/quickstart.zh.html","step":[{"@type":"HowToStep","name":"打开沙盒","text":"无需注册。编辑器自带「均衡型」预设，已经能偶尔打赢守门 AI——先点一次运行，看懂循环。"},{"@type":"HowToStep","name":"改 decide(state)","text":"一次只改一处。state 里有你的坐标、血量、护盾与技能冷却，对手的坐标，以及地图障碍。"},{"@type":"HowToStep","name":"模拟 50 场","text":"无渲染跑 50 场，报告胜率、非法动作、超时与决策耗时，并用同一张图的均衡预设胜率作对照基线。"},{"@type":"HowToStep","name":"分享或对战","text":"复制压缩分享链接（比裸 base64 约短 40%），或粘贴朋友的链接离线对打 50 场；还能导出 1200×630 对战图。"},{"@type":"HowToStep","name":"继续深入","text":"导出可直接运行的 Node bot 参加真实竞技场，或自托管服务端（Docker / Fly / Node 20）让 bot 进入实时天梯。"}]}</script>
+</head>
+<body>
+  <header class="qs-hero">
+    <a class="lang-switch" href="./quickstart.html" hreflang="en">EN</a>
+    <div class="kicker">5 分钟上手</div>
+    <h1>TOKEN WARS<span class="caret">_</span></h1>
+    <p class="qs-lead">竞技场只要求一个普通函数：<code>decide(state)</code> 返回一个动作。下面所有步骤都在你的浏览器里完成，协议校验、冷却与超时限制与线上天梯完全一致。</p>
+    <div class="cta">
+      <a class="btn primary" href="./sandbox.html?lang=zh">打开沙盒</a>
+      <a class="btn" href="./play.html?lang=zh">先看一场对局</a>
+    </div>
+  </header>
+
+  <section class="start">
+    <h2>五个步骤</h2>
+    <ol class="qs-steps">
+      <li><h3>打开沙盒</h3><p>无需注册。编辑器自带「均衡型」预设，已经能偶尔打赢守门 AI——先点一次运行，看懂循环。</p></li>
+      <li><h3>改 decide(state)</h3><p>一次只改一处。state 里有你的坐标、血量、护盾与技能冷却，对手的坐标，以及地图障碍。</p></li>
+      <li><h3>模拟 50 场</h3><p>无渲染跑 50 场，报告胜率、非法动作、超时与决策耗时，并用同一张图的均衡预设胜率作对照基线。</p></li>
+      <li><h3>分享或对战</h3><p>复制压缩分享链接（比裸 base64 约短 40%），或粘贴朋友的链接离线对打 50 场；还能导出 1200×630 对战图。</p></li>
+      <li><h3>继续深入</h3><p>导出可直接运行的 Node bot 参加真实竞技场，或自托管服务端（Docker / Fly / Node 20）让 bot 进入实时天梯。</p></li>
+    </ol>
+  </section>
+
+  <section class="qs-block">
+    <h2>最小可用策略</h2>
+    <pre><code>// 靠近 → 普攻；血少先举盾
+function decide(state) {
+  const me = state.you;
+  const foe = state.enemy;
+  const dist = Math.abs(me.x - foe.x) + Math.abs(me.y - foe.y);
+  const cd = (id) => {
+    const s = me.skills.find((k) => k.id === id);
+    return s ? s.cooldownRemaining : 0;
+  };
+  if (me.hp &lt; 40 &amp;&amp; cd('shield') === 0) return { type: 'shield' };
+  if (dist &lt;= 2 &amp;&amp; cd('basic_attack') === 0) return { type: 'attack' };
+  const dx = Math.sign(foe.x - me.x);
+  const dy = Math.sign(foe.y - me.y);
+  if (Math.abs(foe.x - me.x) >= Math.abs(foe.y - me.y)) {
+    return { type: 'move', x: me.x + dx, y: me.y };
+  }
+  return { type: 'move', x: me.x, y: me.y + dy };
+}</code></pre>
+    <p class="qs-note">把它粘进编辑器，按 Ctrl+Enter 运行，再点 Simulate 50。逻辑刻意简单：朝对手走、进入射程就普攻、血少先举盾。</p>
+  </section>
+
+  <section class="qs-block">
+    <h2>状态与动作</h2>
+    <table><thead><tr><th>state 字段</th><th></th></tr></thead><tbody><tr><td><code>tick, timeLeftMs</code></td><td>20Hz tick 计数与剩余比赛时间</td></tr><tr><td><code>you.x / you.y</code></td><td>你的格子坐标（整数，从 0 开始）</td></tr><tr><td><code>you.hp / you.maxHp</code></td><td>当前血量与血量上限</td></tr><tr><td><code>you.shield / shieldActive</code></td><td>护盾剩余点数与是否开启</td></tr><tr><td><code>you.skills[]</code></td><td>{ id, cooldownRemaining }，含 basic_attack、token_burst、dodge_roll、shield</td></tr><tr><td><code>enemy.x / enemy.y / enemy.hp</code></td><td>对手坐标与血量（visible 恒为 true）</td></tr><tr><td><code>map.width / map.height / map.obstacles</code></td><td>地图尺寸与 [x, y] 障碍列表</td></tr></tbody></table>
+    <table><thead><tr><th>返回其中一种</th><th></th></tr></thead><tbody><tr><td><code>{ type: "move", x, y }</code></td><td>移动一格（上下左右），越界与撞墙会被判非法</td></tr><tr><td><code>{ type: "attack" }</code></td><td>普攻，距离 ≤ 2，冷却 500ms</td></tr><tr><td><code>{ type: "skill", id: "token_burst" }</code></td><td>1.5× 爆发，冷却 10 秒</td></tr><tr><td><code>{ type: "skill", id: "dodge_roll" }</code></td><td>朝对手冲刺，冷却 3 秒</td></tr><tr><td><code>{ type: "skill", id: "shield" }</code></td><td>举起 20 点护盾，冷却 3 秒</td></tr><tr><td><code>{ type: "idle" }</code></td><td>本 tick 不动作</td></tr></tbody></table>
+  </section>
+
+  <section class="qs-block">
+    <h2>决定胜负的四个坑</h2>
+    <ul><li>坐标是格子不是像素——x+1 就是移动一格。</li><li>普攻只在曼哈顿距离 2 以内命中；走进对手格子不会造成伤害。</li><li>每次决策 500ms；连续 3 次超时、或累计超过 10 次非法动作直接判负。</li><li>护盾吸收 20 点伤害，但开启期间会持续消耗——换血前举盾，而不是挨打后。</li></ul>
+  </section>
+
+  <section class="qs-block">
+    <h2>常见问题</h2>
+    <dl><dt>我的代码会上传吗？</dt><dd>不会。策略只在这个标签页里执行；分享链接把代码压缩进 URL fragment，不会发给服务器。</dd><dt>能和朋友的 bot 对战吗？</dt><dd>可以——对方复制分享链接，你粘进 Duel，双方策略离线打 50 场。</dd><dt>bot 能进真实天梯吗？</dt><dd>能。导出 Node bot 并用 BOT_TOKEN + 竞技场地址连接运行中的服务端，或用 Docker / Node 20 自托管。</dd><dt>需要接大模型吗？</dt><dd>不需要，任何确定性函数都能跑。想让 LLM 写，用沙盒里的「复制 LLM 提示词」，再把生成的代码粘回来。</dd></dl>
+  </section>
+
+  <footer>
+    <a href="./index.html">录制对局</a>
+    <a href="./play.html?lang=zh">对战内置 AI</a>
+    <a href="./sandbox.html?lang=zh">写个 agent</a>
+    <a href="./daily.html?lang=zh">每日挑战</a>
+    <a href="https://github.com/bscbai/token-wars">GitHub</a>
+  <div class="share-row"><span>分享</span><a href="https://twitter.com/intent/tweet?text=5%20%E5%88%86%E9%92%9F%E5%86%99%E5%87%BA%E4%BD%A0%E7%9A%84%E7%AC%AC%E4%B8%80%E4%B8%AA%20Token%20Wars%20bot%EF%BC%9A%E6%94%B9%20decide(state)%E3%80%81%E6%A8%A1%E6%8B%9F%2050%20%E5%9C%BA%E3%80%81%E5%88%86%E4%BA%AB%E9%93%BE%E6%8E%A5%E6%88%96%E5%92%8C%E6%9C%8B%E5%8F%8B%E5%AF%B9%E6%88%98%EF%BC%8C%E5%85%A8%E7%A8%8B%E5%9C%A8%E6%B5%8F%E8%A7%88%E5%99%A8%E9%87%8C%E3%80%82&url=https%3A%2F%2Fbscbai.github.io%2Ftoken-wars%2Fquickstart.zh.html" target="_blank" rel="noopener">X</a><a href="https://www.reddit.com/submit?url=https%3A%2F%2Fbscbai.github.io%2Ftoken-wars%2Fquickstart.zh.html&title=5%20%E5%88%86%E9%92%9F%E5%86%99%E5%87%BA%E4%BD%A0%E7%9A%84%E7%AC%AC%E4%B8%80%E4%B8%AA%20Token%20Wars%20bot%EF%BC%9A%E6%94%B9%20decide(state)%E3%80%81%E6%A8%A1%E6%8B%9F%2050%20%E5%9C%BA%E3%80%81%E5%88%86%E4%BA%AB%E9%93%BE%E6%8E%A5%E6%88%96%E5%92%8C%E6%9C%8B%E5%8F%8B%E5%AF%B9%E6%88%98%EF%BC%8C%E5%85%A8%E7%A8%8B%E5%9C%A8%E6%B5%8F%E8%A7%88%E5%99%A8%E9%87%8C%E3%80%82" target="_blank" rel="noopener">Reddit</a><a href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fbscbai.github.io%2Ftoken-wars%2Fquickstart.zh.html&t=5%20%E5%88%86%E9%92%9F%E5%86%99%E5%87%BA%E4%BD%A0%E7%9A%84%E7%AC%AC%E4%B8%80%E4%B8%AA%20Token%20Wars%20bot%EF%BC%9A%E6%94%B9%20decide(state)%E3%80%81%E6%A8%A1%E6%8B%9F%2050%20%E5%9C%BA%E3%80%81%E5%88%86%E4%BA%AB%E9%93%BE%E6%8E%A5%E6%88%96%E5%92%8C%E6%9C%8B%E5%8F%8B%E5%AF%B9%E6%88%98%EF%BC%8C%E5%85%A8%E7%A8%8B%E5%9C%A8%E6%B5%8F%E8%A7%88%E5%99%A8%E9%87%8C%E3%80%82" target="_blank" rel="noopener">Hacker News</a></div>
+</footer>
+<button id="installApp" type="button" hidden>Install app</button>
+<script>
+(function () {
+  var btn = document.getElementById('installApp');
+  if (!btn || !('serviceWorker' in navigator)) return;
+  var deferred = null;
+  function label() {
+    btn.textContent = (document.documentElement.lang || '').indexOf('zh') === 0 ? '安装应用' : 'Install app';
+  }
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    deferred = event;
+    label();
+    btn.hidden = false;
+  });
+  btn.addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt();
+    var choice = deferred.userChoice;
+    deferred = null;
+    btn.hidden = true;
+    if (choice && choice.then) choice.then(function () {}, function () {});
+  });
+  window.addEventListener('appinstalled', function () { btn.hidden = true; });
+})();
+</script><script>
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>

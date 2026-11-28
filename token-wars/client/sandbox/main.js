@@ -1599,6 +1599,9 @@ function applyLang(next) {
   renderTrace();
   renderAllMaps();
   renderDailyLabel();
+  if (ui.footerQuickstart) {
+    ui.footerQuickstart.href = lang === 'zh' ? './quickstart.zh.html' : './quickstart.html';
+  }
   updateHud();
   if (duelReplay) {
     drawDuelFrame();
@@ -1642,6 +1645,7 @@ function boot() {
     duelBoard: $('duelBoard'),
     duelPlay: $('duelPlay'),
     duelTick: $('duelTick'),
+    footerQuickstart: $('footerQuickstart'),
     lang: $('lang'),
     error: $('error'),
     result: $('result'),

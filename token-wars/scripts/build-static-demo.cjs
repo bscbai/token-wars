@@ -552,6 +552,8 @@ const INDEX_STRINGS = {
     footerPlay: 'Play vs the AI',
     footerDaily: 'Daily challenge',
     dailyPageHref: './daily.html',
+    footerQuickstart: '5-minute quickstart',
+    quickstartHref: './quickstart.html',
     footerSandbox: 'Write an agent',
     footerProtocol: 'Bot protocol',
     footerBenchmark: 'Benchmark v0',
@@ -626,6 +628,8 @@ const INDEX_STRINGS = {
     footerPlay: '对战内置 AI',
     footerDaily: '每日挑战',
     dailyPageHref: './daily.zh.html',
+    footerQuickstart: '5 分钟上手',
+    quickstartHref: './quickstart.zh.html',
     footerSandbox: '写个 agent',
     footerProtocol: 'Bot 协议',
     footerBenchmark: '基准测试 v0',
@@ -786,6 +790,7 @@ npm run join -- --url &lt;arena-url&gt;</pre>
   <footer>
     <a href="${S.playHref}">${S.footerPlay}</a>
     <a href="${S.dailyPageHref}">${S.footerDaily}</a>
+    <a href="${S.quickstartHref}">${S.footerQuickstart}</a>
     <a href="${S.sandboxHref}">${S.footerSandbox}</a>
     <a href="https://github.com/bscbai/token-wars">GitHub</a>
     <a href="https://github.com/bscbai/token-wars/blob/main/token-wars/docs/bot-protocol.en.md">${S.footerProtocol}</a>
@@ -1128,6 +1133,286 @@ $('schedule').innerHTML = '<table class="schedule"><thead>' + head + '</thead><t
 `;
 }
 
+// --- 5 分钟写第一个 bot（站内双语落地页） ----------------------------------
+
+const MINIMAL_POLICY_EN = `// Walk into range -> attack; shield when low
+function decide(state) {
+  const me = state.you;
+  const foe = state.enemy;
+  const dist = Math.abs(me.x - foe.x) + Math.abs(me.y - foe.y);
+  const cd = (id) => {
+    const s = me.skills.find((k) => k.id === id);
+    return s ? s.cooldownRemaining : 0;
+  };
+  if (me.hp < 40 && cd('shield') === 0) return { type: 'shield' };
+  if (dist <= 2 && cd('basic_attack') === 0) return { type: 'attack' };
+  const dx = Math.sign(foe.x - me.x);
+  const dy = Math.sign(foe.y - me.y);
+  if (Math.abs(foe.x - me.x) >= Math.abs(foe.y - me.y)) {
+    return { type: 'move', x: me.x + dx, y: me.y };
+  }
+  return { type: 'move', x: me.x, y: me.y + dy };
+}`;
+
+const MINIMAL_POLICY_ZH = MINIMAL_POLICY_EN.replace(
+  '// Walk into range -> attack; shield when low',
+  '// 靠近 → 普攻；血少先举盾',
+);
+
+const QUICK_STRINGS = {
+  en: {
+    htmlLang: 'en',
+    title: 'Write your first Token Wars bot in 5 minutes — no install, no account',
+    description: 'A decide(state) policy editor that runs the arena\u2019s real rules in your tab: pick a preset, edit the code, simulate 50 matches, share a link, then export a Node bot. Step-by-step quickstart for AI enthusiasts.',
+    kicker: 'QUICKSTART',
+    lead: 'The arena accepts a plain function: <code>decide(state)</code> returns one action. '
+      + 'Everything below runs in your browser with the same protocol validation, cooldowns and timeout limits as the live ladder.',
+    ctaSandbox: 'Open the sandbox',
+    ctaPlay: 'Watch a match first',
+    stepsTitle: 'Five steps',
+    step1Title: 'Open the sandbox',
+    step1Body: 'No signup. The editor starts with a balanced preset that already beats the gatekeeper sometimes — run it once to see the loop.',
+    step2Title: 'Edit decide(state)',
+    step2Body: 'Change one thing at a time. The state exposes your position, HP, shield and skill cooldowns; the enemy position; and the map obstacles.',
+    step3Title: 'Simulate 50 matches',
+    step3Body: 'Headless runs report win rate, invalid actions, timeouts and decision time, plus the balanced preset\u2019s win rate on the same map as a baseline.',
+    step4Title: 'Share or duel',
+    step4Body: 'Copy a compressed share link (about 40% shorter than plain base64) or paste a friend\u2019s link and duel 50 offline matches. Optionally export a 1200\u00d7630 card.',
+    step5Title: 'Take it further',
+    step5Body: 'Download a runnable Node bot for a real arena, or self-host the server (Docker / Fly / Node 20) and let your bot join the live ladder.',
+    codeTitle: 'A minimal policy',
+    code: MINIMAL_POLICY_EN,
+    codeNote: 'Paste this into the editor, press Ctrl+Enter, then Simulate 50. It is intentionally simple: walk toward the enemy, attack in range, shield when low.',
+    apiTitle: 'State and actions',
+    apiStateHead: 'state',
+    apiStateRows: [
+      ['tick, timeLeftMs', '20 Hz tick counter and remaining match time'],
+      ['you.x / you.y', 'your grid cell (integers, 0-based)'],
+      ['you.hp / you.maxHp', 'current and max HP'],
+      ['you.shield / shieldActive', 'shield points left and whether it is up'],
+      ['you.skills[]', '{ id, cooldownRemaining } for basic_attack, token_burst, dodge_roll, shield'],
+      ['enemy.x / enemy.y / enemy.hp', 'opponent position and HP (visible is always true)'],
+      ['map.width / map.height / map.obstacles', 'grid size and [x, y] blocked cells'],
+    ],
+    apiActHead: 'return one of',
+    apiActRows: [
+      ['{ type: "move", x, y }', 'one cell, orthogonal, walls and bounds checked'],
+      ['{ type: "attack" }', 'basic attack, range \u2264 2, 500 ms cooldown'],
+      ['{ type: "skill", id: "token_burst" }', '1.5\u00d7 burst, 10 s cooldown'],
+      ['{ type: "skill", id: "dodge_roll" }', 'dash toward the enemy, 3 s cooldown'],
+      ['{ type: "skill", id: "shield" }', 'raises a 20-point shield, 3 s cooldown'],
+      ['{ type: "idle" }', 'do nothing this tick'],
+    ],
+    pitfallTitle: 'Four pitfalls that decide matches',
+    pitfalls: [
+      'Coordinates are grid cells, not pixels — moving to x+1 is exactly one cell.',
+      'Attack only lands within Manhattan distance 2; walking into the enemy does not damage it.',
+      'Each decision has 500 ms. Three consecutive timeouts, or more than 10 invalid actions, lose the match.',
+      'Shield absorbs 20 damage but drains while active — raise it before a trade, not after.',
+    ],
+    faqTitle: 'FAQ',
+    faq: [
+      ['Does my code leave the browser?', 'No. Policies run in this tab; share links encode the code into the URL fragment, which is never sent to a server.'],
+      ['Can I play against a friend\u2019s bot?', 'Yes — they copy a share link, you paste it into Duel, and both policies fight 50 headless matches offline.'],
+      ['Can my bot join a real ladder?', 'Yes. Export the Node bot and point it at a running server (BOT_TOKEN + arena URL), or self-host with Docker / Node 20.'],
+      ['Do I need an AI model?', 'No. Any deterministic function works. If you want an LLM to write it, use Copy LLM prompt in the sandbox and paste the answer back.'],
+    ],
+    shareText: 'Write your first Token Wars bot in 5 minutes: edit decide(state), simulate 50 matches, share a link or duel a friend — all in the browser.',
+    otherLang: '中文',
+    otherHref: './quickstart.zh.html',
+    footerHome: 'Recorded matches',
+    footerPlay: 'Play vs the AI',
+    footerSandbox: 'Write an agent',
+    footerDaily: 'Daily challenge',
+    footerGitHub: 'GitHub',
+  },
+  zh: {
+    htmlLang: 'zh-CN',
+    title: '5 分钟写出你的第一个 Token Wars bot——免安装、免账号',
+    description: '在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出 Node bot。面向 AI 爱好者的分步上手页。',
+    kicker: '5 分钟上手',
+    lead: '竞技场只要求一个普通函数：<code>decide(state)</code> 返回一个动作。'
+      + '下面所有步骤都在你的浏览器里完成，协议校验、冷却与超时限制与线上天梯完全一致。',
+    ctaSandbox: '打开沙盒',
+    ctaPlay: '先看一场对局',
+    stepsTitle: '五个步骤',
+    step1Title: '打开沙盒',
+    step1Body: '无需注册。编辑器自带「均衡型」预设，已经能偶尔打赢守门 AI——先点一次运行，看懂循环。',
+    step2Title: '改 decide(state)',
+    step2Body: '一次只改一处。state 里有你的坐标、血量、护盾与技能冷却，对手的坐标，以及地图障碍。',
+    step3Title: '模拟 50 场',
+    step3Body: '无渲染跑 50 场，报告胜率、非法动作、超时与决策耗时，并用同一张图的均衡预设胜率作对照基线。',
+    step4Title: '分享或对战',
+    step4Body: '复制压缩分享链接（比裸 base64 约短 40%），或粘贴朋友的链接离线对打 50 场；还能导出 1200×630 对战图。',
+    step5Title: '继续深入',
+    step5Body: '导出可直接运行的 Node bot 参加真实竞技场，或自托管服务端（Docker / Fly / Node 20）让 bot 进入实时天梯。',
+    codeTitle: '最小可用策略',
+    code: MINIMAL_POLICY_ZH,
+    codeNote: '把它粘进编辑器，按 Ctrl+Enter 运行，再点 Simulate 50。逻辑刻意简单：朝对手走、进入射程就普攻、血少先举盾。',
+    apiTitle: '状态与动作',
+    apiStateHead: 'state 字段',
+    apiStateRows: [
+      ['tick, timeLeftMs', '20Hz tick 计数与剩余比赛时间'],
+      ['you.x / you.y', '你的格子坐标（整数，从 0 开始）'],
+      ['you.hp / you.maxHp', '当前血量与血量上限'],
+      ['you.shield / shieldActive', '护盾剩余点数与是否开启'],
+      ['you.skills[]', '{ id, cooldownRemaining }，含 basic_attack、token_burst、dodge_roll、shield'],
+      ['enemy.x / enemy.y / enemy.hp', '对手坐标与血量（visible 恒为 true）'],
+      ['map.width / map.height / map.obstacles', '地图尺寸与 [x, y] 障碍列表'],
+    ],
+    apiActHead: '返回其中一种',
+    apiActRows: [
+      ['{ type: "move", x, y }', '移动一格（上下左右），越界与撞墙会被判非法'],
+      ['{ type: "attack" }', '普攻，距离 ≤ 2，冷却 500ms'],
+      ['{ type: "skill", id: "token_burst" }', '1.5× 爆发，冷却 10 秒'],
+      ['{ type: "skill", id: "dodge_roll" }', '朝对手冲刺，冷却 3 秒'],
+      ['{ type: "skill", id: "shield" }', '举起 20 点护盾，冷却 3 秒'],
+      ['{ type: "idle" }', '本 tick 不动作'],
+    ],
+    pitfallTitle: '决定胜负的四个坑',
+    pitfalls: [
+      '坐标是格子不是像素——x+1 就是移动一格。',
+      '普攻只在曼哈顿距离 2 以内命中；走进对手格子不会造成伤害。',
+      '每次决策 500ms；连续 3 次超时、或累计超过 10 次非法动作直接判负。',
+      '护盾吸收 20 点伤害，但开启期间会持续消耗——换血前举盾，而不是挨打后。',
+    ],
+    faqTitle: '常见问题',
+    faq: [
+      ['我的代码会上传吗？', '不会。策略只在这个标签页里执行；分享链接把代码压缩进 URL fragment，不会发给服务器。'],
+      ['能和朋友的 bot 对战吗？', '可以——对方复制分享链接，你粘进 Duel，双方策略离线打 50 场。'],
+      ['bot 能进真实天梯吗？', '能。导出 Node bot 并用 BOT_TOKEN + 竞技场地址连接运行中的服务端，或用 Docker / Node 20 自托管。'],
+      ['需要接大模型吗？', '不需要，任何确定性函数都能跑。想让 LLM 写，用沙盒里的「复制 LLM 提示词」，再把生成的代码粘回来。'],
+    ],
+    shareText: '5 分钟写出你的第一个 Token Wars bot：改 decide(state)、模拟 50 场、分享链接或和朋友对战，全程在浏览器里。',
+    otherLang: 'EN',
+    otherHref: './quickstart.html',
+    footerHome: '录制对局',
+    footerPlay: '对战内置 AI',
+    footerSandbox: '写个 agent',
+    footerDaily: '每日挑战',
+    footerGitHub: 'GitHub',
+  },
+};
+
+function quickstartPage(lang) {
+  const S = QUICK_STRINGS[lang];
+  const langQ = lang === 'zh' ? '?lang=zh' : '?lang=en';
+  const self = lang === 'zh' ? 'quickstart.zh.html' : 'quickstart.html';
+  const steps = [
+    [S.step1Title, S.step1Body],
+    [S.step2Title, S.step2Body],
+    [S.step3Title, S.step3Body],
+    [S.step4Title, S.step4Body],
+    [S.step5Title, S.step5Body],
+  ];
+  const apiRows = S.apiStateRows.map(([k, v]) => `<tr><td><code>${k}</code></td><td>${v}</td></tr>`).join('');
+  const actRows = S.apiActRows.map(([k, v]) => `<tr><td><code>${k}</code></td><td>${v}</td></tr>`).join('');
+  const pitfalls = S.pitfalls.map((p) => `<li>${p}</li>`).join('');
+  const faq = S.faq.map(([q, a]) => `<dt>${q}</dt><dd>${a}</dd>`).join('');
+  return `<!DOCTYPE html>
+<html lang="${S.htmlLang}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${S.title}</title>
+<meta name="description" content="${S.description}">
+<meta property="og:title" content="${S.title}">
+<meta property="og:description" content="${S.description}">
+<meta property="og:type" content="article">
+<meta property="og:url" content="__PUBLIC_ORIGIN__/${self}">
+<link rel="canonical" href="__PUBLIC_ORIGIN__/${self}">
+<link rel="alternate" hreflang="en" href="__PUBLIC_ORIGIN__/quickstart.html">
+<link rel="alternate" hreflang="zh" href="__PUBLIC_ORIGIN__/quickstart.zh.html">
+<meta property="og:image" content="__PUBLIC_ORIGIN__/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${S.title}">
+<meta name="twitter:description" content="${S.description}">
+<meta name="twitter:image" content="__PUBLIC_ORIGIN__/og-image.png">
+<link rel="icon" href="./og-image.png" type="image/png">
+<style>${BASE_CSS}
+  .qs-hero { max-width: 1000px; margin: 8px auto 0; }
+  .qs-lead { margin-top: 12px; max-width: 62ch; font-size: 13px; line-height: 1.9; color: var(--muted); }
+  .qs-lead code { color: var(--green-dim); }
+  .qs-steps { list-style: none; counter-reset: qs; display: grid; gap: 10px; margin-top: 10px;
+              max-width: 1000px; margin-left: auto; margin-right: auto; }
+  .qs-steps li { counter-increment: qs; position: relative; padding: 10px 12px 10px 44px;
+                 border: 1px solid var(--line); border-radius: 4px; background: rgba(0,255,136,0.02); }
+  .qs-steps li::before { content: counter(qs, decimal-leading-zero); position: absolute; left: 12px; top: 10px;
+                         color: var(--green-dim); font-size: 13px; letter-spacing: 1px; }
+  .qs-steps h3 { margin: 0 0 4px; font-size: 13px; color: var(--text); font-weight: normal; }
+  .qs-steps p { margin: 0; font-size: 12px; line-height: 1.8; color: var(--muted); }
+  .qs-block { max-width: 1000px; margin: 20px auto 0; }
+  .qs-block pre { overflow-x: auto; padding: 12px; border: 1px solid var(--line); border-radius: 4px;
+                  background: #06060f; font-size: 12px; line-height: 1.65; color: var(--green-dim); }
+  .qs-block pre code { color: inherit; }
+  .qs-block table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  .qs-block th, .qs-block td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line);
+                               vertical-align: top; }
+  .qs-block th { color: var(--muted); font-weight: normal; letter-spacing: 1px; }
+  .qs-block td code { color: var(--green-dim); }
+  .qs-block ul { list-style: none; display: grid; gap: 6px; font-size: 12px; color: var(--muted); line-height: 1.8; }
+  .qs-block ul li::before { content: '▸ '; color: var(--green-dim); }
+  .qs-block dl { font-size: 12px; line-height: 1.8; }
+  .qs-block dt { color: var(--text); margin-top: 8px; }
+  .qs-block dd { margin: 2px 0 0; color: var(--muted); }
+  .qs-note { margin-top: 8px; font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <header class="qs-hero">
+    <a class="lang-switch" href="${S.otherHref}" hreflang="${lang === 'en' ? 'zh' : 'en'}">${S.otherLang}</a>
+    <div class="kicker">${S.kicker}</div>
+    <h1>TOKEN WARS<span class="caret">_</span></h1>
+    <p class="qs-lead">${S.lead}</p>
+    <div class="cta">
+      <a class="btn primary" href="./sandbox.html${langQ}">${S.ctaSandbox}</a>
+      <a class="btn" href="./play.html${langQ}">${S.ctaPlay}</a>
+    </div>
+  </header>
+
+  <section class="start">
+    <h2>${S.stepsTitle}</h2>
+    <ol class="qs-steps">
+      ${steps.map(([title, body]) => `<li><h3>${title}</h3><p>${body}</p></li>`).join('\n      ')}
+    </ol>
+  </section>
+
+  <section class="qs-block">
+    <h2>${S.codeTitle}</h2>
+    <pre><code>${S.code.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>
+    <p class="qs-note">${S.codeNote}</p>
+  </section>
+
+  <section class="qs-block">
+    <h2>${S.apiTitle}</h2>
+    <table><thead><tr><th>${S.apiStateHead}</th><th></th></tr></thead><tbody>${apiRows}</tbody></table>
+    <table><thead><tr><th>${S.apiActHead}</th><th></th></tr></thead><tbody>${actRows}</tbody></table>
+  </section>
+
+  <section class="qs-block">
+    <h2>${S.pitfallTitle}</h2>
+    <ul>${pitfalls}</ul>
+  </section>
+
+  <section class="qs-block">
+    <h2>${S.faqTitle}</h2>
+    <dl>${faq}</dl>
+  </section>
+
+  <footer>
+    <a href="./index.html">${S.footerHome}</a>
+    <a href="./play.html${langQ}">${S.footerPlay}</a>
+    <a href="./sandbox.html${langQ}">${S.footerSandbox}</a>
+    <a href="./daily.html${langQ}">${S.footerDaily}</a>
+    <a href="https://github.com/bscbai/token-wars">${S.footerGitHub}</a>
+  </footer>
+</body>
+</html>
+`;
+}
+
 fs.mkdirSync(OUT_DIR, { recursive: true });
 const fill = (page) => page.replace('__DATA__', JSON.stringify(data)).replace(/__PUBLIC_ORIGIN__/g, PUBLIC_ORIGIN);
 fs.writeFileSync(OUT_FILE, fill(withPwa(
@@ -1165,6 +1450,42 @@ for (const lang of ['en', 'zh']) {
     throw new Error(`daily page invalid: ${name}`);
   }
   dailyPages.push(name);
+}
+
+// 5 分钟上手页（中英）：给 AI 爱好者的站内入口，替代跳到 GitHub 读 markdown
+const quickPages = [];
+for (const lang of ['en', 'zh']) {
+  const name = lang === 'zh' ? 'quickstart.zh.html' : 'quickstart.html';
+  const S = QUICK_STRINGS[lang];
+  const html = quickstartPage(lang)
+    .replace(/__PUBLIC_ORIGIN__/g, PUBLIC_ORIGIN)
+    .replace('</footer>', shareRow(
+      `${PUBLIC_ORIGIN}/${name}`,
+      S.shareText,
+      lang === 'zh' ? '分享' : 'Share',
+    ) + '\n</footer>');
+  const steps = [
+    [S.step1Title, S.step1Body],
+    [S.step2Title, S.step2Body],
+    [S.step3Title, S.step3Body],
+    [S.step4Title, S.step4Body],
+    [S.step5Title, S.step5Body],
+  ].map(([n, text]) => ({ '@type': 'HowToStep', name: n, text }));
+  const built = withPwa(html, {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: S.title,
+    description: S.description,
+    totalTime: 'PT5M',
+    url: `${PUBLIC_ORIGIN}/${name}`,
+    step: steps,
+  });
+  fs.writeFileSync(path.join(OUT_DIR, name), built, 'utf8');
+  if (!built.includes('sandbox.html') || !built.includes('function decide(state)')
+    || !built.includes('twitter.com/intent/tweet') || !built.includes('"@type":"HowTo"')) {
+    throw new Error(`quickstart page invalid: ${name}`);
+  }
+  quickPages.push(name);
 }
 
 fs.writeFileSync(path.join(OUT_DIR, '.nojekyll'), '', 'utf8');
@@ -1217,6 +1538,8 @@ const sitemapUrls = [
   `${PUBLIC_ORIGIN}/benchmark.zh.html`,
   `${PUBLIC_ORIGIN}/daily.html`,
   `${PUBLIC_ORIGIN}/daily.zh.html`,
+  `${PUBLIC_ORIGIN}/quickstart.html`,
+  `${PUBLIC_ORIGIN}/quickstart.zh.html`,
   ...matches.flatMap((_, i) => [matchPageUrl(i, 'en'), matchPageUrl(i, 'zh')]),
 ];
 fs.writeFileSync(
@@ -1287,6 +1610,7 @@ const CORE = [
   './', './index.html', './index.zh.html', './play.html', './play.js',
   './sandbox.html', './sandbox.js', './benchmark.html', './benchmark.zh.html',
   './daily.html', './daily.zh.html',
+  './quickstart.html', './quickstart.zh.html',
   './replay.js', './og-image.png', './icon-192.png', './icon-512.png',
   './manifest.webmanifest',
 ];

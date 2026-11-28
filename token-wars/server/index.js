@@ -58,6 +58,12 @@ app.get('/play', (req, res, next) => sendHtml(req, res, next, path.join(CLIENT_D
 // 浏览器 Agent 沙盒：/sandbox（写 decide(state) 打同款 AI，规则复用服务端）
 app.get('/sandbox', (req, res, next) => sendHtml(req, res, next, path.join(CLIENT_DIR, 'sandbox.html')));
 
+// 5 分钟上手页（由静态站构建生成到 demo-site/，本地开发同样可达）
+for (const name of ['quickstart.html', 'quickstart.zh.html']) {
+  app.get(`/${name}`, (req, res, next) => sendHtml(req, res, next, path.join(__dirname, '..', 'demo-site', name)));
+}
+app.get('/quickstart', (req, res, next) => sendHtml(req, res, next, path.join(__dirname, '..', 'demo-site', 'quickstart.html')));
+
 app.use(express.static(path.join(__dirname, '..', 'client'), { etag: false, lastModified: false, setHeaders: (res) => { res.set('Cache-Control', 'no-store'); } }));
 app.use('/shared', express.static(path.join(__dirname, '..', 'shared')));
 

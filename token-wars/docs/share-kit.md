@@ -181,7 +181,10 @@ before posting.)
 If you'd rather write code than press keys:
 https://bscbai.github.io/token-wars/sandbox.html — a `decide(state)` editor
 that fights the same AI with the real protocol validation and parity limits,
-entirely in the browser. Share a policy as a link (LZ-compressed into the URL
+entirely in the browser. A step-by-step
+[5-minute quickstart](https://bscbai.github.io/token-wars/quickstart.html)
+covers the state shape, legal actions and the four match-losing pitfalls.
+Share a policy as a link (LZ-compressed into the URL
 hash — about 40% shorter than plain base64), **simulate 50 matches** to get a win rate, **duel a friend** by pasting
 their share link (50 offline matches, both sides' invalid/timeout counts), or
 export it as a runnable Node bot for a real arena. After a duel, **Copy result**

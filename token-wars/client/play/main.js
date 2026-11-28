@@ -66,7 +66,7 @@ const I18N = {
       enemy · <b>R</b> restart. Touch: use the pad and buttons above.`,
     agentNote: `Because the AI is the same code as the server, this is also the fastest
       way to feel what a bot opponent is like before you
-      <a href="https://github.com/bscbai/token-wars/blob/main/token-wars/docs/agent-quickstart.md">write your own</a>.`,
+      <a href="./quickstart.html">write your own</a>.`,
     footerMatches: 'Recorded matches',
     footerDaily: 'Daily challenge',
     footerAgent: 'Write an agent',
@@ -126,7 +126,7 @@ const I18N = {
       （1.5×，10 s）· <b>L</b> 护盾（吸收 20）· <b>空格</b> 向敌方冲刺 · <b>R</b> 重开。
       触屏：用上方方向键和技能按钮。`,
     agentNote: `对手与服务端是同一份代码，所以这也是在
-      <a href="https://github.com/bscbai/token-wars/blob/main/token-wars/docs/agent-quickstart.md">写自己的 agent</a>
+      <a href="./quickstart.zh.html">写自己的 agent</a>
       之前，最快感受 bot 对手的方式。`,
     footerMatches: '录制对局',
     footerDaily: '每日挑战',
