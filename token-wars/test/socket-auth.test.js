@@ -158,6 +158,16 @@ async function registerPlayerViaRest(url, username) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** 轮询等待条件成立（CI 慢时固定 sleep 会偶发失败） */
+async function waitFor(predicate, timeoutMs = 5000, stepMs = 20) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (predicate()) return true;
+    await sleep(stepMs);
+  }
+  return predicate();
+}
+
 // --- tests ----------------------------------------------------------------
 
 describe('Socket.IO Handshake Authentication (S2)', () => {
@@ -257,7 +267,10 @@ describe('Socket.IO Handshake Authentication (S2)', () => {
     // Trigger one mining:upgrade
     sock.emit('mining:upgrade');
 
-    await sleep(300);
+    // Wait for the first upgrade instead of a fixed delay; then give any
+    // duplicate listeners a chance to fire so the length check stays strict.
+    await waitFor(() => upgradedEvents.length >= 1);
+    await sleep(250);
 
     sock.close();
 
