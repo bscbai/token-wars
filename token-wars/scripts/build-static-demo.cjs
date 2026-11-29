@@ -22,6 +22,9 @@ const { Store } = require('../server/data/Store');
 const Player = require('../server/models/Player');
 const { AIAgent } = require('../server/models/AIAgent');
 const AIArenaManager = require('../server/game/AIArenaManager');
+const { simulateMatches, simulateMatchesBetween } = require('../server/game/agentSimulator');
+const { STRATEGIES } = require('../shared/strategyCatalog');
+const { encodePolicy } = require('../shared/policyLink');
 
 const OUT_DIR = path.join(__dirname, '..', 'demo-site');
 const OUT_FILE = path.join(OUT_DIR, 'index.html');
@@ -173,6 +176,48 @@ const stats = {
 };
 
 const data = { generatedAt: new Date().toISOString(), standings, matches, stats };
+
+// 策略图鉴：用真实模拟器给每个示例策略按地图跑分（20 场/图），页面上的数字都是实测
+const strategyMaps = Object.values(AI_MAPS);
+const strategyRows = STRATEGIES.map((s) => {
+  const policy = new Function(`${s.code}\n;return decide;`)();
+  const perMap = strategyMaps.map((map) => ({ map, out: simulateMatches(policy, { count: 20, map }) }));
+  const total = perMap.reduce((acc, { out }) => {
+    acc.matches += out.matches;
+    acc.wins += out.wins;
+    acc.losses += out.losses;
+    acc.draws += out.draws;
+    acc.invalid += out.invalid;
+    acc.ticks += out.avgTicks * out.matches;
+    acc.decisionMs += out.avgDecisionMs * out.matches;
+    return acc;
+  }, { matches: 0, wins: 0, losses: 0, draws: 0, invalid: 0, ticks: 0, decisionMs: 0 });
+  total.winRate = Math.round((total.wins / total.matches) * 100);
+  total.avgTicks = Math.round(total.ticks / total.matches);
+  total.avgDecisionMs = Math.round((total.decisionMs / total.matches) * 100) / 100;
+  return { ...s, policy, perMap, total };
+});
+// 「总榜第一」= 胜率最高，同分时比平均 tick（更快解决战斗）
+const strategyBest = strategyRows.reduce((a, b) => {
+  if (b.total.winRate !== a.total.winRate) return b.total.winRate > a.total.winRate ? b : a;
+  return b.total.avgTicks < a.total.avgTicks ? b : a;
+}, strategyRows[0]);
+
+// 循环赛：两两互打，正反各 10 场（消除先手偏差），10 组共 200 场
+const strategyMatrix = strategyRows.map(() => strategyRows.map(() => null));
+for (let i = 0; i < strategyRows.length; i++) {
+  for (let j = i + 1; j < strategyRows.length; j++) {
+    const a = strategyRows[i];
+    const b = strategyRows[j];
+    const fwd = simulateMatchesBetween(a.policy, b.policy, { count: 10, map: strategyMaps[0] });
+    const rev = simulateMatchesBetween(b.policy, a.policy, { count: 10, map: strategyMaps[0] });
+    const aWins = fwd.aWins + rev.bWins;
+    const bWins = fwd.bWins + rev.aWins;
+    const draws = fwd.draws + rev.draws;
+    strategyMatrix[i][j] = { aWins, bWins, draws, rate: Math.round((aWins / (aWins + bWins || 1)) * 100) };
+    strategyMatrix[j][i] = { aWins: bWins, bWins: aWins, draws, rate: Math.round((bWins / (aWins + bWins || 1)) * 100) };
+  }
+}
 
 // 回放播放器与样式在 index / 每场分享页之间共用，避免生成物里两份实现漂移
 const BASE_CSS = `
@@ -554,6 +599,7 @@ const INDEX_STRINGS = {
     dailyPageHref: './daily.html',
     footerQuickstart: '5-minute quickstart',
     quickstartHref: './quickstart.html',
+    footerStrategies: 'Strategy lab',
     footerSandbox: 'Write an agent',
     footerProtocol: 'Bot protocol',
     footerBenchmark: 'Benchmark v0',
@@ -630,6 +676,7 @@ const INDEX_STRINGS = {
     dailyPageHref: './daily.zh.html',
     footerQuickstart: '5 分钟上手',
     quickstartHref: './quickstart.zh.html',
+    footerStrategies: '策略图鉴',
     footerSandbox: '写个 agent',
     footerProtocol: 'Bot 协议',
     footerBenchmark: '基准测试 v0',
@@ -791,6 +838,7 @@ npm run join -- --url &lt;arena-url&gt;</pre>
     <a href="${S.playHref}">${S.footerPlay}</a>
     <a href="${S.dailyPageHref}">${S.footerDaily}</a>
     <a href="${S.quickstartHref}">${S.footerQuickstart}</a>
+    <a href="${lang === 'zh' ? './strategies.zh.html' : './strategies.html'}">${S.footerStrategies}</a>
     <a href="${S.sandboxHref}">${S.footerSandbox}</a>
     <a href="https://github.com/bscbai/token-wars">GitHub</a>
     <a href="https://github.com/bscbai/token-wars/blob/main/token-wars/docs/bot-protocol.en.md">${S.footerProtocol}</a>
@@ -1226,6 +1274,7 @@ const QUICK_STRINGS = {
     footerPlay: 'Play vs the AI',
     footerSandbox: 'Write an agent',
     footerDaily: 'Daily challenge',
+    footerStrategies: 'Strategy lab',
     footerGitHub: 'GitHub',
   },
   zh: {
@@ -1294,6 +1343,7 @@ const QUICK_STRINGS = {
     footerPlay: '对战内置 AI',
     footerSandbox: '写个 agent',
     footerDaily: '每日挑战',
+    footerStrategies: '策略图鉴',
     footerGitHub: 'GitHub',
   },
 };
@@ -1410,6 +1460,7 @@ function quickstartPage(lang) {
     <a href="./play.html${langQ}">${S.footerPlay}</a>
     <a href="./sandbox.html${langQ}">${S.footerSandbox}</a>
     <a href="./daily.html${langQ}">${S.footerDaily}</a>
+    <a href="${lang === 'zh' ? './strategies.zh.html' : './strategies.html'}">${S.footerStrategies}</a>
     <a href="https://github.com/bscbai/token-wars">${S.footerGitHub}</a>
   </footer>
 </body>
@@ -1419,6 +1470,229 @@ function quickstartPage(lang) {
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 const fill = (page) => page.replace('__DATA__', JSON.stringify(data)).replace(/__PUBLIC_ORIGIN__/g, PUBLIC_ORIGIN);
+
+// 策略图鉴（中英）：五个示例策略的实测胜率 + 一键载入沙盒
+const STRATEGY_STRINGS = {
+  en: {
+    htmlLang: 'en',
+    title: 'Token Wars strategy lab — five bot policies, measured on the real rules',
+    description: 'Five reference decide(state) policies for Token Wars, each played 20 matches on all five arena maps with the arena simulator. Load any of them in the sandbox with one click.',
+    kicker: 'STRATEGY LAB',
+    lead: 'Every number below comes from the same simulator the sandbox uses: 20 headless matches per map, 100 per strategy, identical cooldowns, shields and parity limits. Load one in the sandbox, edit it, then duel the rest.',
+    ctaSandbox: 'Open the sandbox',
+    ctaQuick: '5-minute quickstart',
+    note: 'Win rate is against the built-in gatekeeper. A policy that wins everywhere is a generalist; the per-map column shows where it breaks.',
+    boardTitle: 'Leaderboard (100 matches each)',
+    thStrategy: 'Strategy',
+    thOverall: 'Overall',
+    thTicks: 'Avg ticks',
+    thInvalid: 'Invalid',
+    perMapTitle: 'Per map',
+    matrixTitle: 'Head-to-head (20 matches per pairing)',
+    matrixNote: 'Row beats column. Both orders are played so the spawn side cancels out — this is where the real differences show, since all four cautious bots beat the gatekeeper.',
+    load: 'Load in sandbox',
+    duel: 'Duel this bot',
+    code: 'Show code',
+    bestLabel: 'Best overall',
+    methodTitle: 'How to read this page',
+    method1: 'Win rate alone is not enough: a 70% policy that takes 220 ticks is slower than an 80% one that ends in 140 — both matter on a ladder.',
+    method2: 'Invalid actions are bugs, not tactics: more than 10 in one match loses the match outright.',
+    method3: 'Use “Duel this bot” to put your policy head-to-head with any of these, offline, 50 matches.',
+    shareText: 'Token Wars strategy lab: five decide(state) policies measured on all five maps — load one in the sandbox and beat it.',
+    otherLang: '中文',
+    otherHref: './strategies.zh.html',
+    footerHome: 'Recorded matches',
+    footerPlay: 'Play vs the AI',
+    footerSandbox: 'Write an agent',
+    footerDaily: 'Daily challenge',
+    footerQuickstart: '5-minute quickstart',
+    footerGitHub: 'GitHub',
+  },
+  zh: {
+    htmlLang: 'zh-CN',
+    title: 'Token Wars 策略图鉴——五个 bot 策略，用真实规则实测',
+    description: '五个 decide(state) 示例策略，用竞技场模拟器在五张地图各跑 20 场。点一下就能载入沙盒改代码，或直接和它对战。',
+    kicker: '策略图鉴',
+    lead: '下面每个数字都来自沙盒同款模拟器：每张图 20 场、每个策略 100 场，冷却、护盾与 parity 限制完全一致。挑一个载入沙盒改起来，再拿去和其余几个对战。',
+    ctaSandbox: '打开沙盒',
+    ctaQuick: '5 分钟上手',
+    note: '胜率是对守门 AI 的。全面赢说明泛化好，逐图那列能看出它在哪张图崩。',
+    boardTitle: '总榜（每个策略 100 场）',
+    thStrategy: '策略',
+    thOverall: '总胜率',
+    thTicks: '平均 tick',
+    thInvalid: '非法',
+    perMapTitle: '逐图胜率',
+    matrixTitle: '两两对战（每组 20 场）',
+    matrixNote: '行打列。正反两种出生点各跑一遍，先手偏差抵消——四个稳健 bot 都能打赢守门 AI，真正的差距在这里。',
+    load: '载入沙盒',
+    duel: '和它对战',
+    code: '查看代码',
+    bestLabel: '总榜第一',
+    methodTitle: '怎么读这一页',
+    method1: '只看胜率不够：70% 但平均 220 tick，和 80% 但 140 tick 结束，在天梯上价值不一样。',
+    method2: '非法动作是 bug 不是战术：单场超过 10 次直接判负。',
+    method3: '用「和它对战」把自己的策略和任意一个正面打 50 场，全程离线。',
+    shareText: 'Token Wars 策略图鉴：五个 decide(state) 策略在五张地图的实测数据——载入沙盒，然后打败它。',
+    otherLang: 'EN',
+    otherHref: './strategies.html',
+    footerHome: '录制对局',
+    footerPlay: '对战内置 AI',
+    footerSandbox: '写个 agent',
+    footerDaily: '每日挑战',
+    footerQuickstart: '5 分钟上手',
+    footerGitHub: 'GitHub',
+  },
+};
+
+function strategiesPage(lang) {
+  const S = STRATEGY_STRINGS[lang];
+  const langQ = lang === 'zh' ? '?lang=zh' : '?lang=en';
+  const name = lang === 'zh' ? 'strategies.zh.html' : 'strategies.html';
+  const label = (s) => (lang === 'zh' ? s.nameZh : s.name);
+  const blurb = (s) => (lang === 'zh' ? s.blurbZh : s.blurb);
+  const mapName = (m) => (lang === 'zh' ? m.name : (m.nameEn || m.id));
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const rows = strategyRows.map((s) => `<tr>
+        <td><b>${label(s)}</b>${s.id === strategyBest.id ? ` <span class="badge">${S.bestLabel}</span>` : ''}</td>
+        <td class="num">${s.total.winRate}%</td>
+        <td class="num">${s.total.avgTicks}</td>
+        <td class="num">${s.total.invalid}</td>
+      </tr>`).join('\n      ');
+
+  const matrixHead = strategyRows.map((s) => `<th>${label(s)}</th>`).join('');
+  const matrixBody = strategyRows.map((s, i) => `<tr>
+        <td><b>${label(s)}</b></td>
+        ${strategyRows.map((t, j) => (i === j
+    ? '<td class="num self">—</td>'
+    : `<td class="num">${strategyMatrix[i][j].rate}%</td>`)).join('')}
+      </tr>`).join('\n      ');
+
+  const cards = strategyRows.map((s) => {    const hash = encodePolicy(s.code);
+    const perMap = s.perMap.map(({ map, out }) => `${mapName(map)} ${out.winRate}%`).join(' · ');
+    return `<article class="card">
+      <h3>${label(s)} <span class="pct">${s.total.winRate}%</span></h3>
+      <p class="blurb">${blurb(s)}</p>
+      <p class="permap">${S.perMapTitle}: ${perMap}</p>
+      <div class="cta">
+        <a class="btn primary" href="./sandbox.html${langQ}#code=${hash}">${S.load}</a>
+        <a class="btn" href="./sandbox.html${langQ}#vs=${hash}">${S.duel}</a>
+      </div>
+      <details><summary>${S.code}</summary><pre><code>${esc(s.code)}</code></pre></details>
+    </article>`;
+  }).join('\n    ');
+
+  return `<!DOCTYPE html>
+<html lang="${S.htmlLang}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${S.title}</title>
+<meta name="description" content="${S.description}">
+<meta property="og:title" content="${S.title}">
+<meta property="og:description" content="${S.description}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="__PUBLIC_ORIGIN__/${name}">
+<link rel="canonical" href="__PUBLIC_ORIGIN__/${name}">
+<link rel="alternate" hreflang="en" href="__PUBLIC_ORIGIN__/strategies.html">
+<link rel="alternate" hreflang="zh" href="__PUBLIC_ORIGIN__/strategies.zh.html">
+<meta property="og:image" content="__PUBLIC_ORIGIN__/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${S.title}">
+<meta name="twitter:description" content="${S.description}">
+<meta name="twitter:image" content="__PUBLIC_ORIGIN__/og-image.png">
+<link rel="icon" href="./og-image.png" type="image/png">
+<style>${BASE_CSS}
+  .lab-lead { max-width:1000px; margin:10px auto 0; font-size:13px; color:var(--muted); line-height:1.9; }
+  .lab-note { max-width:1000px; margin:8px auto 0; font-size:11px; color:var(--muted); }
+  .board { max-width:1000px; margin:18px auto 0; }
+  .board table { width:100%; border-collapse:collapse; font-size:12px; }
+  .board th, .board td { text-align:left; padding:8px; border-bottom:1px solid var(--line); }
+  .board th { color:var(--muted); font-weight:normal; letter-spacing:1px; }
+  .board td.num { text-align:right; color:var(--green); }
+  .badge { font-size:10px; letter-spacing:1px; color:var(--green); border:1px solid #1b3a30; border-radius:4px; padding:1px 6px; }
+  .cards { max-width:1000px; margin:18px auto 0; display:grid; gap:14px; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:14px; background:var(--panel); }
+  .card h3 { font-size:16px; color:var(--green); letter-spacing:1px; }
+  .card h3 .pct { color:var(--blue); font-size:13px; margin-left:8px; }
+  .card .blurb { margin-top:7px; font-size:12px; color:var(--text); line-height:1.8; }
+  .card .permap { margin-top:6px; font-size:11px; color:var(--muted); line-height:1.8; }
+  .card .cta { margin-top:10px; }
+  .card details { margin-top:10px; }
+  .card summary { cursor:pointer; font-size:11px; color:var(--green-dim); letter-spacing:1px; }
+  .card pre { margin-top:8px; padding:10px; background:#06060f; border:1px solid var(--line);
+              border-radius:6px; overflow:auto; font-size:11px; line-height:1.6; color:#9fd8c0; }
+  .lab-methods { list-style:none; display:grid; gap:6px; font-size:12px; color:var(--muted); line-height:1.8; }
+  .lab-methods li::before { content:'▸ '; color:var(--green-dim); }
+  .matrix-wrap { overflow-x:auto; }
+  .matrix-wrap td.self { color:var(--muted); }
+</style>
+</head>
+<body>
+  <header>
+    <a class="lang-switch" href="${S.otherHref}" hreflang="${lang === 'en' ? 'zh' : 'en'}">${S.otherLang}</a>
+    <div class="kicker">${S.kicker}</div>
+    <h1>TOKEN WARS<span class="caret">_</span></h1>
+    <p class="lab-lead">${S.lead}</p>
+    <div class="cta">
+      <a class="btn primary" href="./sandbox.html${langQ}">${S.ctaSandbox}</a>
+      <a class="btn" href="./quickstart.html${langQ}">${S.ctaQuick}</a>
+    </div>
+    <p class="lab-note">${S.note}</p>
+  </header>
+
+  <section class="board">
+    <h2>${S.boardTitle}</h2>
+    <table>
+      <thead><tr><th>${S.thStrategy}</th><th>${S.thOverall}</th><th>${S.thTicks}</th><th>${S.thInvalid}</th></tr></thead>
+      <tbody>
+      ${rows}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="board">
+    <h2>${S.matrixTitle}</h2>
+    <div class="matrix-wrap">
+      <table>
+        <thead><tr><th></th>${matrixHead}</tr></thead>
+        <tbody>
+      ${matrixBody}
+        </tbody>
+      </table>
+    </div>
+    <p class="lab-note">${S.matrixNote}</p>
+  </section>
+
+  <section class="cards">
+    ${cards}
+  </section>
+
+  <section class="board">
+    <h2>${S.methodTitle}</h2>
+    <ul class="lab-methods">
+      <li>${S.method1}</li>
+      <li>${S.method2}</li>
+      <li>${S.method3}</li>
+    </ul>
+  </section>
+
+  <footer>
+    <a href="./index.html">${S.footerHome}</a>
+    <a href="./play.html${langQ}">${S.footerPlay}</a>
+    <a href="./sandbox.html${langQ}">${S.footerSandbox}</a>
+    <a href="./daily.html${langQ}">${S.footerDaily}</a>
+    <a href="./quickstart.html${langQ}">${S.footerQuickstart}</a>
+    <a href="https://github.com/bscbai/token-wars">${S.footerGitHub}</a>
+  </footer>
+</body>
+</html>
+`;
+}
+
 fs.writeFileSync(OUT_FILE, fill(withPwa(
   indexPage('en'),
   gameJsonLd('en', `${PUBLIC_ORIGIN}/`, INDEX_STRINGS.en.description),
@@ -1492,6 +1766,40 @@ for (const lang of ['en', 'zh']) {
   quickPages.push(name);
 }
 
+// 策略图鉴（中英）：五个示例策略的实测数据 + 一键载入沙盒 / 对战
+const strategyPages = [];
+for (const lang of ['en', 'zh']) {
+  const S = STRATEGY_STRINGS[lang];
+  const name = lang === 'zh' ? 'strategies.zh.html' : 'strategies.html';
+  const html = strategiesPage(lang)
+    .replace(/__PUBLIC_ORIGIN__/g, PUBLIC_ORIGIN)
+    .replace('</footer>', shareRow(
+      `${PUBLIC_ORIGIN}/${name}`,
+      S.shareText,
+      lang === 'zh' ? '分享' : 'Share',
+    ) + '\n</footer>');
+  const built = withPwa(html, {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: S.title,
+    description: S.description,
+    url: `${PUBLIC_ORIGIN}/${name}`,
+    numberOfItems: strategyRows.length,
+    itemListElement: strategyRows.map((s, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: lang === 'zh' ? s.nameZh : s.name,
+      description: lang === 'zh' ? s.blurbZh : s.blurb,
+    })),
+  });
+  fs.writeFileSync(path.join(OUT_DIR, name), built, 'utf8');
+  if (!built.includes('#vs=') || !built.includes('#code=') || !built.includes('twitter.com/intent/tweet')
+    || !built.includes('"@type":"ItemList"')) {
+    throw new Error(`strategies page invalid: ${name}`);
+  }
+  strategyPages.push(name);
+}
+
 fs.writeFileSync(path.join(OUT_DIR, '.nojekyll'), '', 'utf8');
 fs.copyFileSync(OG_IMAGE_SRC, path.join(OUT_DIR, 'og-image.png')); // 分享卡图片（GitHub Pages 同目录）
 // 完整游戏截图（大厅 / 挖矿 / 副本），首页展示「不止是竞技场」
@@ -1544,6 +1852,8 @@ const sitemapUrls = [
   `${PUBLIC_ORIGIN}/daily.zh.html`,
   `${PUBLIC_ORIGIN}/quickstart.html`,
   `${PUBLIC_ORIGIN}/quickstart.zh.html`,
+  `${PUBLIC_ORIGIN}/strategies.html`,
+  `${PUBLIC_ORIGIN}/strategies.zh.html`,
   ...matches.flatMap((_, i) => [matchPageUrl(i, 'en'), matchPageUrl(i, 'zh')]),
 ];
 fs.writeFileSync(
@@ -1615,6 +1925,7 @@ const CORE = [
   './sandbox.html', './sandbox.js', './benchmark.html', './benchmark.zh.html',
   './daily.html', './daily.zh.html',
   './quickstart.html', './quickstart.zh.html',
+  './strategies.html', './strategies.zh.html',
   './replay.js', './og-image.png', './icon-192.png', './icon-512.png',
   './manifest.webmanifest',
 ];

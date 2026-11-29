@@ -22,6 +22,7 @@ const { AI_MAPS } = require('../../shared/arenaMaps');
 const {
   LADDER, LADDER_STORAGE_KEY, tierById, isTierUnlocked, nextTier,
 } = require('../../shared/gatekeeperLadder');
+const { STRATEGIES, BALANCED, TURTLE } = require('../../shared/strategyCatalog');
 const { renderAgentSource, renderPythonAgentSource } = require('../../shared/agentTemplate');
 const { encodePolicy, decodePolicy } = require('../../shared/policyLink');
 
@@ -48,86 +49,12 @@ const mapNameOf = (m) => (lang === 'zh' ? m.name : (m.nameEn || m.id));
 const mapLabel = () => mapNameOf(selectedMap);
 const PROTOCOL_VERSION = 1;
 
-const SAMPLE_BALANCED = `// 靠近 → 爆发/普攻 → 残血举盾
-function decide(state) {
-  const me = state.you, foe = state.enemy;
-  const cd = (id) => {
-    const s = me.skills.find((k) => k.id === id);
-    return s ? s.cooldownRemaining : 0;
-  };
-  const dist = Math.abs(me.x - foe.x) + Math.abs(me.y - foe.y);
-
-  if (dist <= 2) {
-    if (cd('token_burst') === 0) return { type: 'skill', id: 'token_burst' };
-    if (cd('basic_attack') === 0) return { type: 'attack' };
-  }
-  if (me.hp < 40 && !me.shieldActive && cd('shield') === 0) {
-    return { type: 'shield' };
-  }
-
-  const blocked = new Set(state.map.obstacles.map(([x, y]) => x + ',' + y));
-  const step = (dx, dy) => {
-    if (dx === 0 && dy === 0) return null;
-    const x = me.x + dx, y = me.y + dy;
-    if (x < 0 || y < 0 || x >= state.map.width || y >= state.map.height) return null;
-    if (blocked.has(x + ',' + y)) return null;
-    return { type: 'move', x, y };
-  };
-  const dx = Math.sign(foe.x - me.x);
-  const dy = Math.sign(foe.y - me.y);
-  if (dx === 0 && dy === 0) return { type: 'idle' };
-  const go = Math.abs(foe.y - me.y) > Math.abs(foe.x - me.x)
-    ? (step(0, dy) || step(dx, 0))
-    : (step(dx, 0) || step(0, dy));
-  if (go) return go;
-  // 被墙挡死时先纵向绕行（例如正中心有障碍的地图）
-  const side = me.y > 0 ? -1 : 1;
-  return step(0, side) || step(0, -side) || { type: 'idle' };
-}`;
-
-const SAMPLE_TURTLE = `// 先举盾再换血：护盾吸收 20 点，冷却好了就补
-function decide(state) {
-  const me = state.you, foe = state.enemy;
-  const cd = (id) => {
-    const s = me.skills.find((k) => k.id === id);
-    return s ? s.cooldownRemaining : 0;
-  };
-  const dist = Math.abs(me.x - foe.x) + Math.abs(me.y - foe.y);
-
-  if (!me.shieldActive && cd('shield') === 0 && me.hp < 80) {
-    return { type: 'shield' };
-  }
-  if (dist <= 2 && cd('basic_attack') === 0) return { type: 'attack' };
-  if (dist <= 2 && cd('token_burst') === 0) return { type: 'skill', id: 'token_burst' };
-
-  const blocked = new Set(state.map.obstacles.map(([x, y]) => x + ',' + y));
-  const dx = Math.sign(foe.x - me.x);
-  const dy = Math.sign(foe.y - me.y);
-  const tries = Math.abs(dy) > Math.abs(dx)
-    ? [[0, dy], [dx, 0], [dx, dy]]
-    : [[dx, 0], [0, dy], [dx, dy]];
-  for (const [sx, sy] of tries) {
-    const x = me.x + sx, y = me.y + sy;
-    if (x < 0 || y < 0 || x >= state.map.width || y >= state.map.height) continue;
-    if (blocked.has(x + ',' + y)) continue;
-    if (Math.abs(sx) + Math.abs(sy) !== 1) continue;
-    return { type: 'move', x, y };
-  }
-  // 被墙挡死时纵向绕行，避免在正中心障碍前卡死
-  const side = me.y > 0 ? -1 : 1;
-  for (const sy of [side, -side]) {
-    const y = me.y + sy;
-    if (y < 0 || y >= state.map.height) continue;
-    if (blocked.has(me.x + ',' + y)) continue;
-    return { type: 'move', x: me.x, y };
-  }
-  return { type: 'idle' };
-}`;
-
-const PRESETS = [
-  { id: 'balanced', label: 'Balanced (chase + burst + shield)', labelZh: '均衡型（追击 + 爆发 + 护盾）', code: SAMPLE_BALANCED },
-  { id: 'turtle', label: 'Shield first (turtle)', labelZh: '先盾型（龟缩换血）', code: SAMPLE_TURTLE },
-];
+// 策略图鉴（shared/strategyCatalog.js）同时供预设下拉与静态站「策略图鉴」页使用
+const SAMPLE_BALANCED = BALANCED;
+const SAMPLE_TURTLE = TURTLE;
+const PRESETS = STRATEGIES.map((s) => ({
+  id: s.id, label: s.name, labelZh: s.nameZh, code: s.code,
+}));
 
 // --- 文案（英文为默认，中文用于 ?lang=zh / 浏览器语言 / 手动切换） -------------
 
@@ -210,6 +137,7 @@ const I18N = {
     footerDaily: 'Daily challenge',
     footerMatches: 'Recorded matches',
     footerQuickstart: '5-minute quickstart',
+    footerStrategies: 'Strategy lab',
     footerProtocol: 'Bot protocol',
     traceTitle: 'Decision trace',
     traceDownload: 'Download trace JSON',
@@ -319,6 +247,7 @@ const I18N = {
     footerDaily: '每日挑战',
     footerMatches: '录制对局',
     footerQuickstart: '5 分钟上手',
+    footerStrategies: '策略图鉴',
     footerProtocol: 'Bot 协议',
     traceTitle: '决策轨迹',
     traceDownload: '下载轨迹 JSON',
@@ -1808,6 +1737,9 @@ function applyLang(next) {
   if (ui.footerQuickstart) {
     ui.footerQuickstart.href = lang === 'zh' ? './quickstart.zh.html' : './quickstart.html';
   }
+  if (ui.footerStrategies) {
+    ui.footerStrategies.href = lang === 'zh' ? './strategies.zh.html' : './strategies.html';
+  }
   updateHud();
   if (duelReplay) {
     drawDuelFrame();
@@ -1855,6 +1787,7 @@ function boot() {
     duelPlay: $('duelPlay'),
     duelTick: $('duelTick'),
     footerQuickstart: $('footerQuickstart'),
+    footerStrategies: $('footerStrategies'),
     lang: $('lang'),
     error: $('error'),
     result: $('result'),

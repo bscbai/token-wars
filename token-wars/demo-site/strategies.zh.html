@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Token Wars 策略图鉴——五个 bot 策略，用真实规则实测</title>
+<meta name="description" content="五个 decide(state) 示例策略，用竞技场模拟器在五张地图各跑 20 场。点一下就能载入沙盒改代码，或直接和它对战。">
+<meta property="og:title" content="Token Wars 策略图鉴——五个 bot 策略，用真实规则实测">
+<meta property="og:description" content="五个 decide(state) 示例策略，用竞技场模拟器在五张地图各跑 20 场。点一下就能载入沙盒改代码，或直接和它对战。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bscbai.github.io/token-wars/strategies.zh.html">
+<link rel="canonical" href="https://bscbai.github.io/token-wars/strategies.zh.html">
+<link rel="alternate" hreflang="en" href="https://bscbai.github.io/token-wars/strategies.html">
+<link rel="alternate" hreflang="zh" href="https://bscbai.github.io/token-wars/strategies.zh.html">
+<meta property="og:image" content="https://bscbai.github.io/token-wars/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Token Wars 策略图鉴——五个 bot 策略，用真实规则实测">
+<meta name="twitter:description" content="五个 decide(state) 示例策略，用竞技场模拟器在五张地图各跑 20 场。点一下就能载入沙盒改代码，或直接和它对战。">
+<meta name="twitter:image" content="https://bscbai.github.io/token-wars/og-image.png">
+<link rel="icon" href="./og-image.png" type="image/png">
+<style>
+  :root { --bg:#0a0a1a; --panel:#0f1024; --line:#1d2b3a; --green:#00ff88; --green-dim:#00aa77;
+          --blue:#88aaff; --text:#cfe8dd; --muted:#5f7a71; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { min-height:100vh; color:var(--text); font-family:'Courier New',ui-monospace,monospace;
+         padding:28px 22px 40px;
+         background:
+           linear-gradient(rgba(0,255,136,.04) 1px, transparent 1px) 0 0/40px 40px,
+           linear-gradient(90deg, rgba(0,255,136,.04) 1px, transparent 1px) 0 0/40px 40px, var(--bg); }
+  header, main, footer, .banner { max-width:1000px; margin:0 auto; }
+  header { position:relative; }
+  h1 { font-size:26px; letter-spacing:3px; color:var(--green); }
+  h1::before { content:'▚ '; color:var(--green-dim); }
+  #subtitle { color:var(--muted); font-size:13px; margin-top:6px; }
+  .banner { margin:16px auto; padding:11px 14px; font-size:12px; color:#ffd479;
+            border:1px solid #4a3a1a; background:#1a1508; border-radius:6px; }
+  .banner a { color:var(--green); }
+  main { display:grid; grid-template-columns: 1fr 320px; gap:18px; margin-top:20px; }
+  @media (max-width: 780px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; }
+  h2 { font-size:13px; letter-spacing:2px; color:var(--blue); text-transform:uppercase; margin-bottom:12px; }
+  .stage { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
+  canvas { background:#06060f; border:1px solid #1b2a24; border-radius:4px; image-rendering:pixelated; }
+  .meta { font-size:12px; color:var(--muted); line-height:1.9; min-width:190px; }
+  .duel { font-size:14px; color:var(--text); }
+  .duel .win { color:#44ff88; font-weight:bold; }
+  .hp { color:var(--text); }
+  .controls { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  button { font:inherit; font-size:12px; padding:6px 11px; cursor:pointer; border-radius:4px;
+           color:var(--green); background:#12251d; border:1px solid var(--green); }
+  button:hover { background:#1b3529; }
+  select { font:inherit; font-size:12px; padding:6px 8px; color:var(--text);
+           background:#06060f; border:1px solid #1b2a24; border-radius:4px; max-width:100%; }
+  .row { display:grid; grid-template-columns:34px 1fr 62px 64px; gap:8px; padding:7px 0;
+         border-bottom:1px dashed #16222c; font-size:13px; }
+  .row:last-child { border-bottom:0; }
+  .row.head { color:var(--muted); font-size:11px; letter-spacing:1px; border-bottom:1px solid var(--line); }
+  .row .rank { color:var(--muted); }
+  .row .name { color:var(--green); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row .num { text-align:right; }
+  .row .dim { color:var(--muted); }
+  footer { margin-top:22px; font-size:12px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; }
+  footer a { color:var(--green-dim); text-decoration:none; }
+  footer a:hover { color:var(--green); }
+  .join { max-width:1000px; margin:18px auto 0; padding:15px 16px 13px;
+          background:var(--panel); border:1px solid #16352a; border-radius:8px; }
+  .join h2 { color:var(--green); }
+  .join p { font-size:12px; color:var(--muted); line-height:1.8; }
+  .join a { color:var(--green-dim); text-decoration:none; }
+  .join a:hover { color:var(--green); }
+  .join pre { margin:10px 0 8px; padding:10px 12px; background:#06060f; border:1px solid #1b2a24;
+              border-radius:4px; color:var(--text); font:inherit; font-size:12px; overflow-x:auto; }
+  .stats { font-size:11px; color:var(--muted); margin-top:10px; }
+  /* Landing hero（index 专用；单场分享页带了样式也不影响） */
+  .hero { margin-top:8px; position:relative; }
+  .lang-switch { position:absolute; right:0; top:0; font-size:12px; padding:4px 10px;
+                 color:var(--green-dim); border:1px solid #1b3a30; border-radius:4px; text-decoration:none; }
+  .lang-switch:hover { color:var(--green); border-color:var(--green); }
+  .kicker { font-size:11px; letter-spacing:3px; color:var(--green-dim); }
+  .hero h1 { font-size:clamp(30px, 6vw, 46px); letter-spacing:4px; margin-top:8px; }
+  .hero h1 .caret { color:var(--muted); }
+  .tagline { margin-top:10px; font-size:14px; line-height:1.9; color:var(--text); }
+  .tagline b { color:var(--green); font-weight:normal; }
+  .cta { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  .btn { display:inline-block; font-size:13px; padding:9px 16px; border-radius:4px; text-decoration:none;
+         color:var(--green); border:1px solid var(--green); background:#12251d; }
+  .btn:hover { background:#1b3529; }
+  .btn.primary { background:var(--green); color:#04110b; font-weight:bold; }
+  .btn.primary:hover { background:#5cffb0; }
+  .btn.ghost { background:transparent; color:var(--green-dim); border-color:#1b3a30; }
+  .hero-stats { margin-top:12px; font-size:11px; color:var(--muted); letter-spacing:1px; }
+  .daily-strip { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px;
+                 padding:10px 14px; border:1px dashed #4a3a1a; border-radius:6px;
+                 background:#1a1508; text-decoration:none; font-size:12px; color:#ffd479; }
+  .daily-strip:hover { border-color:#ffd479; }
+  .daily-strip .tag { font-weight:bold; letter-spacing:1px; }
+  .daily-strip .copy { color:var(--muted); }
+  .daily-strip .go { margin-left:auto; }
+  main#replay { scroll-margin-top:16px; }
+  .note { font-size:12px; color:var(--muted); line-height:1.8; }
+  .note a { color:var(--green-dim); text-decoration:none; }
+  .note a:hover { color:var(--green); }
+  .match-links { margin-top:10px; font-size:11px; color:var(--muted); line-height:2; }
+  .match-links a { color:var(--green-dim); text-decoration:none; margin-right:6px; }
+  .match-links a:hover { color:var(--green); }
+  .start { max-width:1000px; margin:18px auto 0; }
+  .start h2 { color:var(--green); }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:12px; }
+  .step { display:block; padding:14px; border:1px solid var(--line); border-radius:8px;
+          background:var(--panel); text-decoration:none; color:var(--text); }
+  .step:hover { border-color:var(--green); }
+  .step .num { font-size:11px; letter-spacing:2px; color:var(--green-dim); }
+  .step b { display:block; margin-top:6px; font-size:13px; color:var(--green); }
+  .step .desc { display:block; margin-top:6px; font-size:11px; color:var(--muted); line-height:1.7; }
+  @media (max-width: 780px) { .steps { grid-template-columns:1fr; } }
+  .gallery { max-width:1000px; margin:18px auto 0; }
+  .gallery h2 { color:var(--green); }
+  .gallery .note { max-width:760px; }
+  .gallery-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:12px; }
+  .shot { margin:0; background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .shot img { display:block; width:100%; height:auto; border-bottom:1px solid var(--line); }
+  .shot figcaption { font-size:11px; color:var(--muted); line-height:1.7; padding:8px 10px; }
+  @media (max-width: 780px) { .gallery-grid { grid-template-columns:1fr; } }
+
+  .lab-lead { max-width:1000px; margin:10px auto 0; font-size:13px; color:var(--muted); line-height:1.9; }
+  .lab-note { max-width:1000px; margin:8px auto 0; font-size:11px; color:var(--muted); }
+  .board { max-width:1000px; margin:18px auto 0; }
+  .board table { width:100%; border-collapse:collapse; font-size:12px; }
+  .board th, .board td { text-align:left; padding:8px; border-bottom:1px solid var(--line); }
+  .board th { color:var(--muted); font-weight:normal; letter-spacing:1px; }
+  .board td.num { text-align:right; color:var(--green); }
+  .badge { font-size:10px; letter-spacing:1px; color:var(--green); border:1px solid #1b3a30; border-radius:4px; padding:1px 6px; }
+  .cards { max-width:1000px; margin:18px auto 0; display:grid; gap:14px; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:14px; background:var(--panel); }
+  .card h3 { font-size:16px; color:var(--green); letter-spacing:1px; }
+  .card h3 .pct { color:var(--blue); font-size:13px; margin-left:8px; }
+  .card .blurb { margin-top:7px; font-size:12px; color:var(--text); line-height:1.8; }
+  .card .permap { margin-top:6px; font-size:11px; color:var(--muted); line-height:1.8; }
+  .card .cta { margin-top:10px; }
+  .card details { margin-top:10px; }
+  .card summary { cursor:pointer; font-size:11px; color:var(--green-dim); letter-spacing:1px; }
+  .card pre { margin-top:8px; padding:10px; background:#06060f; border:1px solid var(--line);
+              border-radius:6px; overflow:auto; font-size:11px; line-height:1.6; color:#9fd8c0; }
+  .lab-methods { list-style:none; display:grid; gap:6px; font-size:12px; color:var(--muted); line-height:1.8; }
+  .lab-methods li::before { content:'▸ '; color:var(--green-dim); }
+  .matrix-wrap { overflow-x:auto; }
+  .matrix-wrap td.self { color:var(--muted); }
+</style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0a0a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Token Wars">
+<link rel="apple-touch-icon" href="./icon-192.png"><style>
+.share-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px;
+             font-size:11px; color:var(--muted); }
+.share-row a { color:var(--green-dim); text-decoration:none; border:1px solid #1b3a30;
+               border-radius:4px; padding:3px 9px; }
+.share-row a:hover { color:var(--green); border-color:var(--green); }
+</style><style>
+#installApp { position:fixed; right:14px; bottom:14px; z-index:30; font:inherit; font-size:12px;
+              padding:7px 11px; cursor:pointer; color:#04110b; background:#00ff88;
+              border:1px solid #00ff88; border-radius:4px; box-shadow:0 2px 10px rgba(0,0,0,.45); }
+#installApp[hidden] { display:none; }
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","name":"Token Wars 策略图鉴——五个 bot 策略，用真实规则实测","description":"五个 decide(state) 示例策略，用竞技场模拟器在五张地图各跑 20 场。点一下就能载入沙盒改代码，或直接和它对战。","url":"https://bscbai.github.io/token-wars/strategies.zh.html","numberOfItems":5,"itemListElement":[{"@type":"ListItem","position":1,"name":"均衡型","description":"追击、优先放爆发、中间补普攻、40 血以下举盾。最稳的默认解。"},{"@type":"ListItem","position":2,"name":"BFS 猎手","description":"思路相同，但走 BFS 最短路绕墙——贪心追击在迷宫图会被卡住。"},{"@type":"ListItem","position":3,"name":"先盾型","description":"先举盾再换血：用 20 点护盾顶伤害，然后反打。"},{"@type":"ListItem","position":4,"name":"风筝流","description":"保持 2 格距离消耗，被贴脸就后撤。专治只会贴脸的 bot。"},{"@type":"ListItem","position":5,"name":"莽夫","description":"全力压上：冷却好就交爆发，从不防守。赢得快，输得也快。"}]}</script>
+</head>
+<body>
+  <header>
+    <a class="lang-switch" href="./strategies.html" hreflang="en">EN</a>
+    <div class="kicker">策略图鉴</div>
+    <h1>TOKEN WARS<span class="caret">_</span></h1>
+    <p class="lab-lead">下面每个数字都来自沙盒同款模拟器：每张图 20 场、每个策略 100 场，冷却、护盾与 parity 限制完全一致。挑一个载入沙盒改起来，再拿去和其余几个对战。</p>
+    <div class="cta">
+      <a class="btn primary" href="./sandbox.html?lang=zh">打开沙盒</a>
+      <a class="btn" href="./quickstart.html?lang=zh">5 分钟上手</a>
+    </div>
+    <p class="lab-note">胜率是对守门 AI 的。全面赢说明泛化好，逐图那列能看出它在哪张图崩。</p>
+  </header>
+
+  <section class="board">
+    <h2>总榜（每个策略 100 场）</h2>
+    <table>
+      <thead><tr><th>策略</th><th>总胜率</th><th>平均 tick</th><th>非法</th></tr></thead>
+      <tbody>
+      <tr>
+        <td><b>均衡型</b></td>
+        <td class="num">100%</td>
+        <td class="num">166</td>
+        <td class="num">0</td>
+      </tr>
+      <tr>
+        <td><b>BFS 猎手</b></td>
+        <td class="num">100%</td>
+        <td class="num">167</td>
+        <td class="num">0</td>
+      </tr>
+      <tr>
+        <td><b>先盾型</b> <span class="badge">总榜第一</span></td>
+        <td class="num">100%</td>
+        <td class="num">165</td>
+        <td class="num">0</td>
+      </tr>
+      <tr>
+        <td><b>风筝流</b></td>
+        <td class="num">100%</td>
+        <td class="num">166</td>
+        <td class="num">0</td>
+      </tr>
+      <tr>
+        <td><b>莽夫</b></td>
+        <td class="num">43%</td>
+        <td class="num">159</td>
+        <td class="num">0</td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="board">
+    <h2>两两对战（每组 20 场）</h2>
+    <div class="matrix-wrap">
+      <table>
+        <thead><tr><th></th><th>均衡型</th><th>BFS 猎手</th><th>先盾型</th><th>风筝流</th><th>莽夫</th></tr></thead>
+        <tbody>
+      <tr>
+        <td><b>均衡型</b></td>
+        <td class="num self">—</td><td class="num">24%</td><td class="num">16%</td><td class="num">31%</td><td class="num">100%</td>
+      </tr>
+      <tr>
+        <td><b>BFS 猎手</b></td>
+        <td class="num">76%</td><td class="num self">—</td><td class="num">0%</td><td class="num">56%</td><td class="num">100%</td>
+      </tr>
+      <tr>
+        <td><b>先盾型</b></td>
+        <td class="num">84%</td><td class="num">100%</td><td class="num self">—</td><td class="num">95%</td><td class="num">100%</td>
+      </tr>
+      <tr>
+        <td><b>风筝流</b></td>
+        <td class="num">69%</td><td class="num">44%</td><td class="num">5%</td><td class="num self">—</td><td class="num">100%</td>
+      </tr>
+      <tr>
+        <td><b>莽夫</b></td>
+        <td class="num">0%</td><td class="num">0%</td><td class="num">0%</td><td class="num">0%</td><td class="num self">—</td>
+      </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lab-note">行打列。正反两种出生点各跑一遍，先手偏差抵消——四个稳健 bot 都能打赢守门 AI，真正的差距在这里。</p>
+  </section>
+
+  <section class="cards">
+    <article class="card">
+      <h3>均衡型 <span class="pct">100%</span></h3>
+      <p class="blurb">追击、优先放爆发、中间补普攻、40 血以下举盾。最稳的默认解。</p>
+      <p class="permap">逐图胜率: 数据矿洞 100% · 算力广场 100% · 缓存迷宫 100% · 竞技穹顶 100% · 数据洪流 100%</p>
+      <div class="cta">
+        <a class="btn primary" href="./sandbox.html?lang=zh#code=z.PTAEl-4xF+NQkwlRt+MKaKgQHUNBegJRUHymgwJ0IvKhYxUDszQblNZRBo60AEIwPjlA-twCgAzAVwDsBjAFwEsB7V0ABMApu24iAFAGdOAQ07CAlKADe9UKHb8ZoALbDQAXlAz5wgHQBPXswA0oRrwPHTC88NbDdlgNzrN2pyagkagEuLKhgB8qv4aWqw6UqH65lIA1twANllS5ozcrIISEumRMenm4kaGxhF+GhoATsKczE0CyQD8JuZavFmCvADurABKXrKFhQDmoABcoAAMDaAAvqsJOoLcOsYAsvIAFuayAEZSEqkAHqAAtA5O5tfKANSgh5wn55eplvePCyWRR+fzcRhhHY6AA8xgATMo1I1QOCwuxigByTi8dIeAD6Z3aMgxkVqy2ULTaHVUoE4lgADsJFhiMtkshj7OJmdjcawCUTOBj1qsNKiJOiJBizrIpNx2Hj5HJ2OkSTVjEsKa12gIVLSGUzQBjFbJlUKNv41mCIVcLEd6aBoaAACxLUAAMjdoAAhKkpEduMJBgBBLjcABuBg9wUlfoDg1VtXViLioEp2ppdMZzNjgcEZtWlv8WyCZyyvGVwhCxk8w1AAGVWtI5G5dLJ6eZeBclVlhHlW-SSgBta72SwAXXKoFu7w5QvewJBRcCJgU9uMEkEI6EwKMMSRjTFm7Vy3dnsE-0T5NTWuprGYORFAUSQVuxhuoHem9HKSBH+3j7FW5HVdAAfEDQH+YDQDAqdQCiFxmwsftzGGcQvmg8D-nglczHMZCjmEbgZiOThNSpAQ7wfFMxVLctcUEcwjhlCRp0NWw5wgxQyPTSiskfNNqV1TMDQxXReAjDkp2-c0NBkp9tlfD5jjSIjWAkRwLFuB4bkXeJl3PUJPhOWUZjUjSrABP5dJRa0j0vV0owM+zuMEvUs0NcQe3zJdn1AGZeEM5SfnUp5-m0oFlBiIzTguELNMszTFBTHom2EAclnsc9lBgmQ0o3LcNSS5FFlSgcvyvHLVwkDLty41YxX8lyBH8zZl1lEQfwsmJXR6O4AEYFlAPrVgEzoqpq9qlAwlc8pqu5Juy8ChP1ZlPOEby1iAA">载入沙盒</a>
+        <a class="btn" href="./sandbox.html?lang=zh#vs=z.PTAEl-4xF+NQkwlRt+MKaKgQHUNBegJRUHymgwJ0IvKhYxUDszQblNZRBo60AEIwPjlA-twCgAzAVwDsBjAFwEsB7V0ABMApu24iAFAGdOAQ07CAlKADe9UKHb8ZoALbDQAXlAz5wgHQBPXswA0oRrwPHTC88NbDdlgNzrN2pyagkagEuLKhgB8qv4aWqw6UqH65lIA1twANllS5ozcrIISEumRMenm4kaGxhF+GhoATsKczE0CyQD8JuZavFmCvADurABKXrKFhQDmoABcoAAMDaAAvqsJOoLcOsYAsvIAFuayAEZSEqkAHqAAtA5O5tfKANSgh5wn55eplvePCyWRR+fzcRhhHY6AA8xgATMo1I1QOCwuxigByTi8dIeAD6Z3aMgxkVqy2ULTaHVUoE4lgADsJFhiMtkshj7OJmdjcawCUTOBj1qsNKiJOiJBizrIpNx2Hj5HJ2OkSTVjEsKa12gIVLSGUzQBjFbJlUKNv41mCIVcLEd6aBoaAACxLUAAMjdoAAhKkpEduMJBgBBLjcABuBg9wUlfoDg1VtXViLioEp2ppdMZzNjgcEZtWlv8WyCZyyvGVwhCxk8w1AAGVWtI5G5dLJ6eZeBclVlhHlW-SSgBta72SwAXXKoFu7w5QvewJBRcCJgU9uMEkEI6EwKMMSRjTFm7Vy3dnsE-0T5NTWuprGYORFAUSQVuxhuoHem9HKSBH+3j7FW5HVdAAfEDQH+YDQDAqdQCiFxmwsftzGGcQvmg8D-nglczHMZCjmEbgZiOThNSpAQ7wfFMxVLctcUEcwjhlCRp0NWw5wgxQyPTSiskfNNqV1TMDQxXReAjDkp2-c0NBkp9tlfD5jjSIjWAkRwLFuB4bkXeJl3PUJPhOWUZjUjSrABP5dJRa0j0vV0owM+zuMEvUs0NcQe3zJdn1AGZeEM5SfnUp5-m0oFlBiIzTguELNMszTFBTHom2EAclnsc9lBgmQ0o3LcNSS5FFlSgcvyvHLVwkDLty41YxX8lyBH8zZl1lEQfwsmJXR6O4AEYFlAPrVgEzoqpq9qlAwlc8pqu5Juy8ChP1ZlPOEby1iAA">和它对战</a>
+      </div>
+      <details><summary>查看代码</summary><pre><code>// 追近 → 进入射程先放爆发再普攻 → 残血举盾
+function decide(state) {
+  const me = state.you, foe = state.enemy;
+  const cd = (id) =&gt; {
+    const s = me.skills.find((k) =&gt; k.id === id);
+    return s ? s.cooldownRemaining : 0;
+  };
+  const dist = Math.abs(me.x - foe.x) + Math.abs(me.y - foe.y);
+
+  if (dist &lt;= 2) {
+    if (cd('token_burst') === 0) return { type: 'skill', id: 'token_burst' };
+    if (cd('basic_attack') === 0) return { type: 'attack' };
+  }
+  if (me.hp &lt; 40 &amp;&amp; !me.shieldActive &amp;&amp; cd('shield') === 0) {
+    return { type: 'shield' };
+  }
+
+  const blocked = new Set(state.map.obstacles.map(([x, y]) =&gt; x + ',' + y));
+  const step = (dx, dy) =&gt; {
+    if (dx === 0 &amp;&amp; dy === 0) return null;
+    const x = me.x + dx, y = me.y + dy;
+    if (x &lt; 0 || y &lt; 0 || x &gt;= state.map.width || y &gt;= state.map.height) return null;
+    if (blocked.has(x + ',' + y)) return null;
+    return { type: 'move', x, y };
+  };
+  const dx = Math.sign(foe.x - me.x);
+  const dy = Math.sign(foe.y - me.y);
+  if (dx === 0 &amp;&amp; dy === 0) return { type: 'idle' };
+  const go = Math.abs(foe.y - me.y) &gt; Math.abs(foe.x - me.x)
+    ? (step(0, dy) || step(dx, 0))
+    : (step(dx, 0) || step(0, dy));
+  if (go) return go;
+  const side = me.y &gt; 0 ? -1 : 1;
+  return step(0, side) || step(0, -side) || { type: 'idle' };
+}</code></pre></details>
+    </article>
+    <article class="card">
+      <h3>BFS 猎手 <span class="pct">100%</span></h3>
+      <p class="blurb">思路相同，但走 BFS 最短路绕墙——贪心追击在迷宫图会被卡住。</p>
+      <p class="permap">逐图胜率: 数据矿洞 100% · 算力广场 100% · 缓存迷宫 100% · 竞技穹顶 100% · 数据洪流 100%</p>
+      <div class="cta">
+        <a class="btn primary" href="./sandbox.html?lang=zh#code=z.PTAECEDEGVUVb9AA+oHLTCxHoX-jBdcoLH-BUsYYf1AseUGqIwTI1BDZUG9rQGH-AAc0Fv3Qe9jBYOQMAh-wODlQBTADwEMAtgAcANlwDOwcYNFcAtACMA9gBc5AOyUATLqEAwKoFwDBoEh-gFAAzAK7qAxioCWS9aB037OgBTiVfFVwCUoADepqCgNk7eoAK6ALyg3r5cAHQAnkqWADSg5kpxCT5+yVzqXAKp2QJ8QqDxiUVVQgDcoeGRKuFataAe7oGxAHzBrWER6lHi3THJ4gDW9iIi4snm9upaHh6z-UOzye61sfF9LWFhAE5cKpbnzpMA-AnJEUoiWkoA7uoASmV8a2sAOagABcoAADKdQABfKFjKJaexReIAWV8AAtknwFOIPNMeKA5Dk8skeIEANSgNEqTHY3HTVKE4kpVL+KH2cw9RFRAA88QATIEQmdQByejYNgByFRKWYlAD6Chu3kl-SOEMCl2ut2CoBUqSEXDBkrmCxEkuy7mNMrl6kVypUkphULCYo8Eo8koUfHE9hs8t8Phss1Vh3i4M1VxuziCeoNRtAksDfGDTthI1AIFAgBZYwAcgYA300A+nKAQMjAA3RgHT9QCmEYA-tywgDIVQCYSoB2xUALsqAF9TAJlpgCvlAiATa9AALugApjQDKRhm3QBCabidH2LhvACCdnsADddAAyNfRFLompgaZVHgACRqPIhyQArKAN51PdPZ29Q0dw0KMxcozrY-rDca73OtGmXRhDMtWjXUvwTSV3DEADWmhVo3WmHdMy3ZID2PUBT3BZIAGZL2vScUl-Bcl1XK9Nw9E0Zz-R91QjYYRRAj842-RMiP-Z1YNMVp4Q6JQcW6UoPlAaArjxapkj4xIbDEZZGk2ABtHhslSABdHZQAJSkLSdSlWTZbj2lAIRLmXASuCEtEhA8eT5LxFIyVALTMh0noGX8bJ1EsRYVLUuFDIAR0sLggu6eTYx4MF8WUyKWRhFSoTEDp0S4PgunDKEPhnMQemS1KMNAQLgpSMR1EBGkXxFHjwhubpCqC+Tcq0clyXisdOXdG5STDZkuuvGxOsZJ8etZeiRVARLQE0HRun685ALCCahD4S51A6eJjK4ZdkkBUSpvsxzE2cg69rSfSxtFdrxyWlaVEjbUY2YiCoK4GDzsyhZdA8Datp2lQvuWkoVC6pyXOuwHToq87Ju0fIwdW+azjhtajJM7bdph4HDpck7WQRuDzsYh7wONAQlFXC0NLBE6lNAVIqYxxl0xFfGzlyc5xUM+StBprRVNAJRORsgBGbJwRU7J5LkEWIXF0B5PBbIhdl+XsilnzIcqwz1AJeJZsx7mPMG6rzjSA7eYRqq5SN7WDu047UgRt0bcw0AAB9XcmxkXfdyaCQGeJGmSD53BpN2PfURl-eicTkvsQF0VutpVrWILHfayTknRH0ti4Eb8I8G2htyfbrwj7ri4hpOHE8rg056b7M+zq3-ECMZq9T18Uc2mZRKt7JZrOsa6pSIRLGnDxwqpmm6c9mFB7CFmWcJsD42NZ6YOhIA">载入沙盒</a>
+        <a class="btn" href="./sandbox.html?lang=zh#vs=z.PTAECEDEGVUVb9AA+oHLTCxHoX-jBdcoLH-BUsYYf1AseUGqIwTI1BDZUG9rQGH-AAc0Fv3Qe9jBYOQMAh-wODlQBTADwEMAtgAcANlwDOwcYNFcAtACMA9gBc5AOyUATLqEAwKoFwDBoEh-gFAAzAK7qAxioCWS9aB037OgBTiVfFVwCUoADepqCgNk7eoAK6ALyg3r5cAHQAnkqWADSg5kpxCT5+yVzqXAKp2QJ8QqDxiUVVQgDcoeGRKuFataAe7oGxAHzBrWER6lHi3THJ4gDW9iIi4snm9upaHh6z-UOzye61sfF9LWFhAE5cKpbnzpMA-AnJEUoiWkoA7uoASmV8a2sAOagABcoAADKdQABfKFjKJaexReIAWV8AAtknwFOIPNMeKA5Dk8skeIEANSgNEqTHY3HTVKE4kpVL+KH2cw9RFRAA88QATIEQmdQByejYNgByFRKWYlAD6Chu3kl-SOEMCl2ut2CoBUqSEXDBkrmCxEkuy7mNMrl6kVypUkphULCYo8Eo8koUfHE9hs8t8Phss1Vh3i4M1VxuziCeoNRtAksDfGDTthI1AIFAgBZYwAcgYA300A+nKAQMjAA3RgHT9QCmEYA-tywgDIVQCYSoB2xUALsqAF9TAJlpgCvlAiATa9AALugApjQDKRhm3QBCabidH2LhvACCdnsADddAAyNfRFLompgaZVHgACRqPIhyQArKAN51PdPZ29Q0dw0KMxcozrY-rDca73OtGmXRhDMtWjXUvwTSV3DEADWmhVo3WmHdMy3ZID2PUBT3BZIAGZL2vScUl-Bcl1XK9Nw9E0Zz-R91QjYYRRAj842-RMiP-Z1YNMVp4Q6JQcW6UoPlAaArjxapkj4xIbDEZZGk2ABtHhslSABdHZQAJSkLSdSlWTZbj2lAIRLmXASuCEtEhA8eT5LxFIyVALTMh0noGX8bJ1EsRYVLUuFDIAR0sLggu6eTYx4MF8WUyKWRhFSoTEDp0S4PgunDKEPhnMQemS1KMNAQLgpSMR1EBGkXxFHjwhubpCqC+Tcq0clyXisdOXdG5STDZkuuvGxOsZJ8etZeiRVARLQE0HRun685ALCCahD4S51A6eJjK4ZdkkBUSpvsxzE2cg69rSfSxtFdrxyWlaVEjbUY2YiCoK4GDzsyhZdA8Datp2lQvuWkoVC6pyXOuwHToq87Ju0fIwdW+azjhtajJM7bdph4HDpck7WQRuDzsYh7wONAQlFXC0NLBE6lNAVIqYxxl0xFfGzlyc5xUM+StBprRVNAJRORsgBGbJwRU7J5LkEWIXF0B5PBbIhdl+XsilnzIcqwz1AJeJZsx7mPMG6rzjSA7eYRqq5SN7WDu047UgRt0bcw0AAB9XcmxkXfdyaCQGeJGmSD53BpN2PfURl-eicTkvsQF0VutpVrWILHfayTknRH0ti4Eb8I8G2htyfbrwj7ri4hpOHE8rg056b7M+zq3-ECMZq9T18Uc2mZRKt7JZrOsa6pSIRLGnDxwqpmm6c9mFB7CFmWcJsD42NZ6YOhIA">和它对战</a>
+      </div>
+      <details><summary>查看代码</summary><pre><code>// BFS 绕开障碍追人：贪心会被墙卡死，最短路不会（与 examples/sample-bot-node 同思路）
+function decide(state) {
+  const me = state.you, foe = state.enemy, map = state.map;
+  const cd = (id) =&gt; {
+    const s = me.skills.find((k) =&gt; k.id === id);
+    return s ? s.cooldownRemaining : 0;
+  };
+  const dist = Math.abs(me.x - foe.x) + Math.abs(me.y - foe.y);
+  if (dist &lt;= 2) {
+    if (cd('token_burst') === 0) return { type: 'skill', id: 'token_burst' };
+    if (cd('basic_attack') === 0) return { type: 'attack' };
+    // 贴脸时也要记得补盾：否则冷却间隙只会站着挨打
+    if (!me.shieldActive &amp;&amp; me.hp / me.maxHp &lt; 0.5 &amp;&amp; cd('shield') === 0) {
+      return { type: 'shield' };
+    }
+    return { type: 'idle' };
+  }
+  if (me.hp / me.maxHp &lt; 0.35 &amp;&amp; !me.shieldActive &amp;&amp; cd('shield') === 0) {
+    return { type: 'shield' };
+  }
+
+  const obs = new Set(map.obstacles.map(([x, y]) =&gt; x + ',' + y));
+  const prev = new Map([[(me.x) + ',' + (me.y), null]]);
+  const queue = [{ x: me.x, y: me.y }];
+  let head = 0;
+  while (head &lt; queue.length) {
+    const cur = queue[head++];
+    if (cur.x === foe.x &amp;&amp; cur.y === foe.y) {
+      let node = cur;
+      let parent = prev.get(node.x + ',' + node.y);
+      if (!parent) return { type: 'idle' };
+      while (prev.get(parent.x + ',' + parent.y)) {
+        node = parent;
+        parent = prev.get(node.x + ',' + node.y);
+      }
+      return { type: 'move', x: node.x, y: node.y };
+    }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cur.x + dx, ny = cur.y + dy;
+      const key = nx + ',' + ny;
+      if (nx &lt; 0 || ny &lt; 0 || nx &gt;= map.width || ny &gt;= map.height) continue;
+      if (obs.has(key) &amp;&amp; !(nx === foe.x &amp;&amp; ny === foe.y)) continue;
+      if (prev.has(key)) continue;
+      prev.set(key, cur);
+      queue.push({ x: nx, y: ny });
+    }
+  }
+  return { type: 'idle' };
+}</code></pre></details>
+    </article>
+    <article class="card">
+      <h3>先盾型 <span class="pct">100%</span></h3>
+      <p class="blurb">先举盾再换血：用 20 点护盾顶伤害，然后反打。</p>
+      <p class="permap">逐图胜率: 数据矿洞 100% · 算力广场 100% · 缓存迷宫 100% · 竞技穹顶 100% · 数据洪流 100%</p>
+      <div class="cta">
+        <a class="btn primary" href="./sandbox.html?lang=zh#code=z.PTAEglFQ+OUP7dFjFQjY0AIRgsf8CVG1AcKoNlNQCYAMognQ6Aw-4O2KgLsqC+moGFygjDqCmEQFABmArgHYDGALgJYB7DqAAmAUy59xACgDOPAIY8xASlABvJqFBch80AFsxoALyh5SsQDoAngLYAaUCwHGzF5VbEcxBmwG4tHT0eHRFTUGkpNRMAPg0g7V0OfVkIoytZAGs+ABtc2SsWPg4RaWksmPisqylTEzNowO1tACcxHjZW4TSAfnMrXQFckQEAdw4AJV8FEpKAc1AALlB8ZtAAX3Xk-RE+fTMAWSUACysFACNZaQyAD1AAWmdXK1u1AGpQY54zy+uMmyPZ7WGwqQJBPgsSIAQgyshOfDEIwAgrw+AA3YwAMixYWkAHJ4YiRviYg1VqAcYZrCcAA6gAA8oAAHPg1JoWqB2p1uhpQDwbLSxCtCQikSJ8Zt1hsIVDpHt9AyzLhKbiuGV8RcFLI+FwAPpKRRcLKk+pmNlcjpdYTqfmC4WgfGGhTGyVbWWRBWhJV4VV4-E8ARZbx6i5deSmhrmtTc618gVCkXZPK5fFOKQiwPBjih8M8N3gpIhUAXXICY1icJmHxjUAAZQ6ckUngMClpVgEVyNuTEhVbtPKAG1bk4bABdKqge6fNOSz6gsFBHahET3I6nTJ8eYcaQuaz3J53RdFlIrwHrn6b7e7l6Aw8g4-BU-81qItIX35XeWg0Dxb6f65VxURJQH6QdB3wJwRHHJxB1XJx8DHWD4NEccxxAlZwJQxDYMg1CkNAOCR3wsd1hcVpImXQjZGI2Rx1AAQoR4V9e3ZECqLXalXlAT4aNHdIQR48wAhAyFInuJlCAAHyk0BAUk0AZKnX93Gbax+ysMYpB+RTZMBWJVMsKwNJOMQtxOHg1GSfgODYMR1m0MTpFLctgxEKwTm1aRp0dBw5zklQrKEGy7Ic0AnP-c4vxoj4vg3P45B-aFyQARiCjgQvskDY15W0EwdfEDAETE0ynfj3W0GUT1SKQ3C4-SKX6B4UuWUAUrIgQKOkKi6IYqFBx1cQnAeQaxAnBJOSo896qEuiwqc+SKSU-TDJbNsPLM+YLPSzL5rlFyK3czz-n3ITZyEhcn127KrVyu1E0dIqSqcW4VjucrpSCHKbXugqpB7AsmA2IA">载入沙盒</a>
+        <a class="btn" href="./sandbox.html?lang=zh#vs=z.PTAEglFQ+OUP7dFjFQjY0AIRgsf8CVG1AcKoNlNQCYAMognQ6Aw-4O2KgLsqC+moGFygjDqCmEQFABmArgHYDGALgJYB7DqAAmAUy59xACgDOPAIY8xASlABvJqFBch80AFsxoALyh5SsQDoAngLYAaUCwHGzF5VbEcxBmwG4tHT0eHRFTUGkpNRMAPg0g7V0OfVkIoytZAGs+ABtc2SsWPg4RaWksmPisqylTEzNowO1tACcxHjZW4TSAfnMrXQFckQEAdw4AJV8FEpKAc1AALlB8ZtAAX3Xk-RE+fTMAWSUACysFACNZaQyAD1AAWmdXK1u1AGpQY54zy+uMmyPZ7WGwqQJBPgsSIAQgyshOfDEIwAgrw+AA3YwAMixYWkAHJ4YiRviYg1VqAcYZrCcAA6gAA8oAAHPg1JoWqB2p1uhpQDwbLSxCtCQikSJ8Zt1hsIVDpHt9AyzLhKbiuGV8RcFLI+FwAPpKRRcLKk+pmNlcjpdYTqfmC4WgfGGhTGyVbWWRBWhJV4VV4-E8ARZbx6i5deSmhrmtTc618gVCkXZPK5fFOKQiwPBjih8M8N3gpIhUAXXICY1icJmHxjUAAZQ6ckUngMClpVgEVyNuTEhVbtPKAG1bk4bABdKqge6fNOSz6gsFBHahET3I6nTJ8eYcaQuaz3J53RdFlIrwHrn6b7e7l6Aw8g4-BU-81qItIX35XeWg0Dxb6f65VxURJQH6QdB3wJwRHHJxB1XJx8DHWD4NEccxxAlZwJQxDYMg1CkNAOCR3wsd1hcVpImXQjZGI2Rx1AAQoR4V9e3ZECqLXalXlAT4aNHdIQR48wAhAyFInuJlCAAHyk0BAUk0AZKnX93Gbax+ysMYpB+RTZMBWJVMsKwNJOMQtxOHg1GSfgODYMR1m0MTpFLctgxEKwTm1aRp0dBw5zklQrKEGy7Ic0AnP-c4vxoj4vg3P45B-aFyQARiCjgQvskDY15W0EwdfEDAETE0ynfj3W0GUT1SKQ3C4-SKX6B4UuWUAUrIgQKOkKi6IYqFBx1cQnAeQaxAnBJOSo896qEuiwqc+SKSU-TDJbNsPLM+YLPSzL5rlFyK3czz-n3ITZyEhcn127KrVyu1E0dIqSqcW4VjucrpSCHKbXugqpB7AsmA2IA">和它对战</a>
+      </div>
+      <details><summary>查看代码</summary><pre><code>// 先举盾再换血：护盾吸收 20 点，冷却好了就补
+function decide(state) {
+  const me = state.you, foe = state.enemy;
+  const cd = (id) =&gt; {
+    const s = me.skills.find((k) =&gt; k.id === id);
+    return s ? s.cooldownRemaining : 0;
+  };
+  const dist = Math.abs(me.x - foe.x) + Math.abs(me.y - foe.y);
+
+  if (!me.shieldActive &amp;&amp; cd('shield') === 0 &amp;&amp; me.hp &lt; 80) {
+    return { type: 'shield' };
+  }
+  if (dist &lt;= 2 &amp;&amp; cd('basic_attack') === 0) return { type: 'attack' };
+  if (dist &lt;= 2 &amp;&amp; cd('token_burst') === 0) return { type: 'skill', id: 'token_burst' };
+
+  const blocked = new Set(state.map.obstacles.map(([x, y]) =&gt; x + ',' + y));
+  const dx = Math.sign(foe.x - me.x);
+  const dy = Math.sign(foe.y - me.y);
+  const tries = Math.abs(dy) &gt; Math.abs(dx)
+    ? [[0, dy], [dx, 0], [dx, dy]]
+    : [[dx, 0], [0, dy], [dx, dy]];
+  for (const [sx, sy] of tries) {
+    const x = me.x + sx, y = me.y + sy;
+    if (x &lt; 0 || y &lt; 0 || x &gt;= state.map.width || y &gt;= state.map.height) continue;
+    if (blocked.has(x + ',' + y)) continue;
+    if (Math.abs(sx) + Math.abs(sy) !== 1) continue;
+    return { type: 'move', x, y };
+  }
+  const side = me.y &gt; 0 ? -1 : 1;
+  for (const sy of [side, -side]) {
+    const y = me.y + sy;
+    if (y &lt; 0 || y &gt;= state.map.height) continue;
+    if (blocked.has(me.x + ',' + y)) continue;
+    return { type: 'move', x: me.x, y };
+  }
+  return { type: 'idle' };
+}</code></pre></details>
+    </article>
+    <article class="card">
+      <h3>风筝流 <span class="pct">100%</span></h3>
+      <p class="blurb">保持 2 格距离消耗，被贴脸就后撤。专治只会贴脸的 bot。</p>
+      <p class="permap">逐图胜率: 数据矿洞 100% · 算力广场 100% · 缓存迷宫 100% · 竞技穹顶 100% · 数据洪流 100%</p>
+      <div class="cta">
+        <a class="btn primary" href="./sandbox.html?lang=zh#code=z.PTAEjmMxdb0QVtCx-xpzUBN+gXv0IDGoBMpA8FoXdjDdnoMpGgyfGBfioDD-g1RGAssYByBgjDqBwKoCUm5gAhGDziYOPxgUsqCyRoGAAwIphgUwjAf24AoAGYBXAHYBjAC4BLAPZzQAEwCmClboAUAZyUBDJToCUoAN4TQoBRtOgAtjtABeUKYs6AOgBPNRkAGlApNU8fP0sAnTkdNyCAbgcnFyUnLW9QQwMbLwA+OwzHZzlXYzyPAOMAaxUAG2bjAKkVOS1DQwai0oaAg28vH0L0x0cAJx0lGWnNGoB+XwDnNWatNQB3OQAlZLMuroBzUAAuUAAGSdAAXzvK1y0ADzyowPeAWncviK0QQ+0WCoF+dTSGWe2S0KlcPgAshYABYBMwAI2MhjeNgA1KAkUpURisYCrOkMiopPlYa4ADw+LAAMiZOUMAHJ0WZjCoFAB9CzmBQNdlFMY3GyzeaLOygJRBAAOOiu7MFZmF7IedypNLh2QZmFALLZ7KUagaiT56IWplFox810lcwWmlscsVytA7MaLWa7IiBhVZotcitNqUmselOphjqyIVoDAdTcZleAAkE3SbgEAKxG1kAQjqxmRKh0WwAgsoVAA3TzGhQ9b2l8taO1jB02exTUBSl2y+VKlUlstbSN3e4SKFZUDo5pqYU6XI+JI7UAAZTmJnM8RTCoCakxQuaOnae96AG1XhEggBdAagd74-2a-FBKzk6dVbI7MzNBp5IY16gO+3ilO8xQOvmIGgJBNzQe8WZxIEe4BDsBhEtBQJITuKFmPuyI6CopzIko5TQQWc4LhaWgBMi3JAaAz5hK+IGfo4ICgHQgAQ-7S2QAIyAJD-gASioAAAmAAD6gDY-4AZCqAJhKgAB+oa2CACCagAG6V+ri-nI2Q+HxoBZlgqzfPxlygPxTwzqYOgKgAGnkhKojypxyNirw2AAVKAWlKBEVkKgAmvZKL1MRLlkqAnneRZ36gGo0y6NMQVEmimLYqBcEOSlpJueRqwXhe1y+ZYAW3hEF5+TZETXLet7kVc+UVVVpWgAVRXWf5NV3FEiWGNCLXGMBxh3rF1JxQlXbkTqhgFgNFFDTYlSqHIMg6HcjhTb+-6xl8TG+MBEK7fNTrSq67pDl6bhqHW-qPlcdRPntN53YEQL4kNWoZJOHFgKJgCwcuJ9DyYA5fKAIgqgCrftxgD+CYAsorUIAmRqAIbKgDy8oJGTdfkfXlYNw1qNS+X8U1ZXGYTLWFWZzWtWC-E1RNPYbX+DTbQED0DREB1ve+x39m6g6euyl3XRErzPczh3AUEIuvb4QJRo4X29s6Mo8x6KoGCe44SPcQA">载入沙盒</a>
+        <a class="btn" href="./sandbox.html?lang=zh#vs=z.PTAEjmMxdb0QVtCx-xpzUBN+gXv0IDGoBMpA8FoXdjDdnoMpGgyfGBfioDD-g1RGAssYByBgjDqBwKoCUm5gAhGDziYOPxgUsqCyRoGAAwIphgUwjAf24AoAGYBXAHYBjAC4BLAPZzQAEwCmClboAUAZyUBDJToCUoAN4TQoBRtOgAtjtABeUKYs6AOgBPNRkAGlApNU8fP0sAnTkdNyCAbgcnFyUnLW9QQwMbLwA+OwzHZzlXYzyPAOMAaxUAG2bjAKkVOS1DQwai0oaAg28vH0L0x0cAJx0lGWnNGoB+XwDnNWatNQB3OQAlZLMuroBzUAAuUAAGSdAAXzvK1y0ADzyowPeAWncviK0QQ+0WCoF+dTSGWe2S0KlcPgAshYABYBMwAI2MhjeNgA1KAkUpURisYCrOkMiopPlYa4ADw+LAAMiZOUMAHJ0WZjCoFAB9CzmBQNdlFMY3GyzeaLOygJRBAAOOiu7MFZmF7IedypNLh2QZmFALLZ7KUagaiT56IWplFox810lcwWmlscsVytA7MaLWa7IiBhVZotcitNqUmselOphjqyIVoDAdTcZleAAkE3SbgEAKxG1kAQjqxmRKh0WwAgsoVAA3TzGhQ9b2l8taO1jB02exTUBSl2y+VKlUlstbSN3e4SKFZUDo5pqYU6XI+JI7UAAZTmJnM8RTCoCakxQuaOnae96AG1XhEggBdAagd74-2a-FBKzk6dVbI7MzNBp5IY16gO+3ilO8xQOvmIGgJBNzQe8WZxIEe4BDsBhEtBQJITuKFmPuyI6CopzIko5TQQWc4LhaWgBMi3JAaAz5hK+IGfo4ICgHQgAQ-7S2QAIyAJD-gASioAAAmAAD6gDY-4AZCqAJhKgAB+oa2CACCagAG6V+ri-nI2Q+HxoBZlgqzfPxlygPxTwzqYOgKgAGnkhKojypxyNirw2AAVKAWlKBEVkKgAmvZKL1MRLlkqAnneRZ36gGo0y6NMQVEmimLYqBcEOSlpJueRqwXhe1y+ZYAW3hEF5+TZETXLet7kVc+UVVVpWgAVRXWf5NV3FEiWGNCLXGMBxh3rF1JxQlXbkTqhgFgNFFDTYlSqHIMg6HcjhTb+-6xl8TG+MBEK7fNTrSq67pDl6bhqHW-qPlcdRPntN53YEQL4kNWoZJOHFgKJgCwcuJ9DyYA5fKAIgqgCrftxgD+CYAsorUIAmRqAIbKgDy8oJGTdfkfXlYNw1qNS+X8U1ZXGYTLWFWZzWtWC-E1RNPYbX+DTbQED0DREB1ve+x39m6g6euyl3XRErzPczh3AUEIuvb4QJRo4X29s6Mo8x6KoGCe44SPcQA">和它对战</a>
+      </div>
+      <details><summary>查看代码</summary><pre><code>// 风筝流：始终维持 2 格距离打输出，被贴脸就后撤，血量过半才考虑补盾
+function decide(state) {
+  const me = state.you, foe = state.enemy;
+  const cd = (id) =&gt; {
+    const s = me.skills.find((k) =&gt; k.id === id);
+    return s ? s.cooldownRemaining : 0;
+  };
+  const dx = foe.x - me.x, dy = foe.y - me.y;
+  const dist = Math.abs(dx) + Math.abs(dy);
+
+  if (dist &lt;= 2 &amp;&amp; cd('basic_attack') === 0) return { type: 'attack' };
+  if (dist &lt;= 2 &amp;&amp; cd('token_burst') === 0) return { type: 'skill', id: 'token_burst' };
+  if (me.hp / me.maxHp &lt; 0.5 &amp;&amp; !me.shieldActive &amp;&amp; cd('shield') === 0) {
+    return { type: 'shield' };
+  }
+
+  const blocked = new Set(state.map.obstacles.map(([x, y]) =&gt; x + ',' + y));
+  const walk = (x, y) =&gt; x &gt;= 0 &amp;&amp; y &gt;= 0 &amp;&amp; x &lt; state.map.width &amp;&amp; y &lt; state.map.height
+    &amp;&amp; !blocked.has(x + ',' + y);
+  // 贴脸（dist 1）先退开；否则往 2 格处靠
+  const want = dist &lt; 2 ? -1 : 1;
+  const stepX = Math.sign(dx) * want, stepY = Math.sign(dy) * want;
+  const order = Math.abs(dy) &gt;= Math.abs(dx)
+    ? [[0, stepY], [stepX, 0]]
+    : [[stepX, 0], [0, stepY]];
+  for (const [sx, sy] of order) {
+    if (!sx &amp;&amp; !sy) continue;
+    if (walk(me.x + sx, me.y + sy)) return { type: 'move', x: me.x + sx, y: me.y + sy };
+  }
+  // 退不开就往侧向绕（避免贴墙卡住）
+  for (const [sx, sy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    if (walk(me.x + sx, me.y + sy)) return { type: 'move', x: me.x + sx, y: me.y + sy };
+  }
+  return { type: 'idle' };
+}</code></pre></details>
+    </article>
+    <article class="card">
+      <h3>莽夫 <span class="pct">43%</span></h3>
+      <p class="blurb">全力压上：冷却好就交爆发，从不防守。赢得快，输得也快。</p>
+      <p class="permap">逐图胜率: 数据矿洞 50% · 算力广场 15% · 缓存迷宫 55% · 竞技穹顶 45% · 数据洪流 50%</p>
+      <div class="cta">
+        <a class="btn primary" href="./sandbox.html?lang=zh#code=z.PTAEgtFRspUaOVCg5Qsf8FfKhAyMJDmgwJ0IvKhGHUCVygYf8Fg5QLQVAmNMAjtQFAJLAKV0AEIwecTAjY0CCgweU0AoAMwFcA7AMYAXAJYB7PqAAmAUwEjZACgDOQgIZCZASlABvDqFACJq0AFsZoALyhVGmQDoAnmJ4AaUFzGWbdzQ5k+GTMnAG4DIxMhIylrUEUFHSsAPj0Iw2M+U2U4iwdlAGsRABti5QcuET4pRUUCpNSChwVrKxtE8MNDACcZIR5uyRyAflsHYzFiqTEAdz4AJWC1KqqAc1AALlAABk7QAF89zNMpEVMbAFkNAAsHNQAjZUU8gA9QAFpPbwcXnQBqUBXIS3B5PPJOD5fRxOLR7ERceKnUwAHhsACYdPouqB4fEBDUAORCMQFQIAfXuA1UBKSbR2Ol6-UGelAQicAAcZFsCYUSsUCR4FNziaS+BSqUICQc9oZcYp8YoCfc1MoRAIyRp1AICjTWjZtgy+gNJLpWRyuaACZq1NqpYd0jiEfLCdMpKsZGTupN+bT9YamSazZzubzSgKcVJua73Z7vXa9vsIsdovdimJtTJYjYgjNQABlPoqdT+MxqdkOMSPLXFGTlUvs2oAbReHicAF0GqA3gCBVKATDYUmotI3pcbvkRKs+IovI43p9XloPFIIWPgROpzPvhCF9DBxlh2JurJunEgSDHlu55DF6BkmuL09Z84b3uHaNG42pC2dm2PI3tmXds2wdLZP0A6R23-b8PG2Ns2z2LxT3lYdG2UH9lHbUAxARI8T0xB1ky7XJrwBdDWxIl8yLCB05QAQnQ0AADImNABiYUiPhRD4HgZBlR14jeZEdlAAAfUTQAhYTtjEiS3nvWxi0cesHBmBRgVkyS718JSHBU64ZEna4hB0TJuN4-i5VTdNSSkBxrhVRRu0tNw+0krRTIkcy+IdRljRZNlg0tMwxAANxkcMfwhe1DETHojWZU1AotAkFBreMOH2IA">载入沙盒</a>
+        <a class="btn" href="./sandbox.html?lang=zh#vs=z.PTAEgtFRspUaOVCg5Qsf8FfKhAyMJDmgwJ0IvKhGHUCVygYf8Fg5QLQVAmNMAjtQFAJLAKV0AEIwecTAjY0CCgweU0AoAMwFcA7AMYAXAJYB7PqAAmAUwEjZACgDOQgIZCZASlABvDqFACJq0AFsZoALyhVGmQDoAnmJ4AaUFzGWbdzQ5k+GTMnAG4DIxMhIylrUEUFHSsAPj0Iw2M+U2U4iwdlAGsRABti5QcuET4pRUUCpNSChwVrKxtE8MNDACcZIR5uyRyAflsHYzFiqTEAdz4AJWC1KqqAc1AALlAABk7QAF89zNMpEVMbAFkNAAsHNQAjZUU8gA9QAFpPbwcXnQBqUBXIS3B5PPJOD5fRxOLR7ERceKnUwAHhsACYdPouqB4fEBDUAORCMQFQIAfXuA1UBKSbR2Ol6-UGelAQicAAcZFsCYUSsUCR4FNziaS+BSqUICQc9oZcYp8YoCfc1MoRAIyRp1AICjTWjZtgy+gNJLpWRyuaACZq1NqpYd0jiEfLCdMpKsZGTupN+bT9YamSazZzubzSgKcVJua73Z7vXa9vsIsdovdimJtTJYjYgjNQABlPoqdT+MxqdkOMSPLXFGTlUvs2oAbReHicAF0GqA3gCBVKATDYUmotI3pcbvkRKs+IovI43p9XloPFIIWPgROpzPvhCF9DBxlh2JurJunEgSDHlu55DF6BkmuL09Z84b3uHaNG42pC2dm2PI3tmXds2wdLZP0A6R23-b8PG2Ns2z2LxT3lYdG2UH9lHbUAxARI8T0xB1ky7XJrwBdDWxIl8yLCB05QAQnQ0AADImNABiYUiPhRD4HgZBlR14jeZEdlAAAfUTQAhYTtjEiS3nvWxi0cesHBmBRgVkyS718JSHBU64ZEna4hB0TJuN4-i5VTdNSSkBxrhVRRu0tNw+0krRTIkcy+IdRljRZNlg0tMwxAANxkcMfwhe1DETHojWZU1AotAkFBreMOH2IA">和它对战</a>
+      </div>
+      <details><summary>查看代码</summary><pre><code>// 全力压上：只要有爆发就交，不做防守——用血量换节奏
+function decide(state) {
+  const me = state.you, foe = state.enemy;
+  const cd = (id) =&gt; {
+    const s = me.skills.find((k) =&gt; k.id === id);
+    return s ? s.cooldownRemaining : 0;
+  };
+  const dist = Math.abs(me.x - foe.x) + Math.abs(me.y - foe.y);
+  if (dist &lt;= 2) {
+    if (cd('token_burst') === 0) return { type: 'skill', id: 'token_burst' };
+    if (cd('basic_attack') === 0) return { type: 'attack' };
+    if (cd('dodge_roll') === 0) return { type: 'skill', id: 'dodge_roll' };
+  }
+  const blocked = new Set(state.map.obstacles.map(([x, y]) =&gt; x + ',' + y));
+  const dx = Math.sign(foe.x - me.x), dy = Math.sign(foe.y - me.y);
+  const order = Math.abs(foe.x - me.x) &gt;= Math.abs(foe.y - me.y)
+    ? [[dx, 0], [0, dy]]
+    : [[0, dy], [dx, 0]];
+  for (const [sx, sy] of order) {
+    const x = me.x + sx, y = me.y + sy;
+    if (!sx &amp;&amp; !sy) continue;
+    if (x &lt; 0 || y &lt; 0 || x &gt;= state.map.width || y &gt;= state.map.height) continue;
+    if (blocked.has(x + ',' + y)) continue;
+    return { type: 'move', x, y };
+  }
+  return { type: 'idle' };
+}</code></pre></details>
+    </article>
+  </section>
+
+  <section class="board">
+    <h2>怎么读这一页</h2>
+    <ul class="lab-methods">
+      <li>只看胜率不够：70% 但平均 220 tick，和 80% 但 140 tick 结束，在天梯上价值不一样。</li>
+      <li>非法动作是 bug 不是战术：单场超过 10 次直接判负。</li>
+      <li>用「和它对战」把自己的策略和任意一个正面打 50 场，全程离线。</li>
+    </ul>
+  </section>
+
+  <footer>
+    <a href="./index.html">录制对局</a>
+    <a href="./play.html?lang=zh">对战内置 AI</a>
+    <a href="./sandbox.html?lang=zh">写个 agent</a>
+    <a href="./daily.html?lang=zh">每日挑战</a>
+    <a href="./quickstart.html?lang=zh">5 分钟上手</a>
+    <a href="https://github.com/bscbai/token-wars">GitHub</a>
+  <div class="share-row"><span>分享</span><a href="https://twitter.com/intent/tweet?text=Token%20Wars%20%E7%AD%96%E7%95%A5%E5%9B%BE%E9%89%B4%EF%BC%9A%E4%BA%94%E4%B8%AA%20decide(state)%20%E7%AD%96%E7%95%A5%E5%9C%A8%E4%BA%94%E5%BC%A0%E5%9C%B0%E5%9B%BE%E7%9A%84%E5%AE%9E%E6%B5%8B%E6%95%B0%E6%8D%AE%E2%80%94%E2%80%94%E8%BD%BD%E5%85%A5%E6%B2%99%E7%9B%92%EF%BC%8C%E7%84%B6%E5%90%8E%E6%89%93%E8%B4%A5%E5%AE%83%E3%80%82&url=https%3A%2F%2Fbscbai.github.io%2Ftoken-wars%2Fstrategies.zh.html" target="_blank" rel="noopener">X</a><a href="https://www.reddit.com/submit?url=https%3A%2F%2Fbscbai.github.io%2Ftoken-wars%2Fstrategies.zh.html&title=Token%20Wars%20%E7%AD%96%E7%95%A5%E5%9B%BE%E9%89%B4%EF%BC%9A%E4%BA%94%E4%B8%AA%20decide(state)%20%E7%AD%96%E7%95%A5%E5%9C%A8%E4%BA%94%E5%BC%A0%E5%9C%B0%E5%9B%BE%E7%9A%84%E5%AE%9E%E6%B5%8B%E6%95%B0%E6%8D%AE%E2%80%94%E2%80%94%E8%BD%BD%E5%85%A5%E6%B2%99%E7%9B%92%EF%BC%8C%E7%84%B6%E5%90%8E%E6%89%93%E8%B4%A5%E5%AE%83%E3%80%82" target="_blank" rel="noopener">Reddit</a><a href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fbscbai.github.io%2Ftoken-wars%2Fstrategies.zh.html&t=Token%20Wars%20%E7%AD%96%E7%95%A5%E5%9B%BE%E9%89%B4%EF%BC%9A%E4%BA%94%E4%B8%AA%20decide(state)%20%E7%AD%96%E7%95%A5%E5%9C%A8%E4%BA%94%E5%BC%A0%E5%9C%B0%E5%9B%BE%E7%9A%84%E5%AE%9E%E6%B5%8B%E6%95%B0%E6%8D%AE%E2%80%94%E2%80%94%E8%BD%BD%E5%85%A5%E6%B2%99%E7%9B%92%EF%BC%8C%E7%84%B6%E5%90%8E%E6%89%93%E8%B4%A5%E5%AE%83%E3%80%82" target="_blank" rel="noopener">Hacker News</a></div>
+</footer>
+<button id="installApp" type="button" hidden>Install app</button>
+<script>
+(function () {
+  var btn = document.getElementById('installApp');
+  if (!btn || !('serviceWorker' in navigator)) return;
+  var deferred = null;
+  function label() {
+    btn.textContent = (document.documentElement.lang || '').indexOf('zh') === 0 ? '安装应用' : 'Install app';
+  }
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    deferred = event;
+    label();
+    btn.hidden = false;
+  });
+  btn.addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt();
+    var choice = deferred.userChoice;
+    deferred = null;
+    btn.hidden = true;
+    if (choice && choice.then) choice.then(function () {}, function () {});
+  });
+  window.addEventListener('appinstalled', function () { btn.hidden = true; });
+})();
+</script><script>
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>
