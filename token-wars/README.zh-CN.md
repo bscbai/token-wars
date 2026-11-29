@@ -95,6 +95,11 @@ dev container 会自动安装依赖、启动 `npm run demo`，并打开公开的
 站点可安装为 PWA：支持的浏览器会浮出「安装应用」按钮，加到主屏后，
 首次访问过的试玩/沙盒页面断网也能继续玩。
 
+**GitHub Pages 打开慢？** 同一份静态站镜像在
+**[token-wars.traesite.cn](https://token-wars.traesite.cn/)**——50 个页面、
+中英切换、可安装 PWA 全部一致，走国内访问更快的 CDN；下面所有链接把域名换掉
+即可，其余不变。
+
 **或者直接开打**：[bscbai.github.io/token-wars/play.html](https://bscbai.github.io/token-wars/play.html)
 让你在浏览器里对战竞技场同款内置 AI——同样 500ms 普攻冷却、10 秒爆发、
 20 点护盾与暴击伤害。本地运行后同一页在 `/play`；页面同样支持中英切换
@@ -237,7 +242,7 @@ connect /bot（botToken 握手）
 - **插件内核**：`Context` / `Loader` / `Scheduler` 以 20Hz 驱动；战斗、挖矿、
   PvE、PvP、世界 Boss、AI 竞技场、经济商城均为独立注册插件。
 - **反作弊**：JWT 握手认证、分类别的 socket 限流、载荷 schema 校验中间件。
-- **测试**：432 个 Vitest 用例，含协议对拍与确定性抽查审计；另有 `npm run smoke`
+- **测试**：440 个 Vitest 用例，含协议对拍与确定性抽查审计；另有 `npm run smoke`
   真实起服务 + 示例 bot，要求两场完整对局、回放帧与可用的分享页（CI 同样执行）。
 
 ## 文档

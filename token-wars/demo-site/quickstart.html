@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Write your first Token Wars bot in 5 minutes — no install, no account</title>
-<meta name="description" content="A decide(state) policy editor that runs the arena’s real rules in your tab: pick a preset, edit the code, simulate 50 matches, share a link, then export a Node bot. Step-by-step quickstart for AI enthusiasts.">
+<meta name="description" content="A decide(state) policy editor that runs the arena’s real rules in your tab: pick a preset, edit the code, simulate 50 matches, share a link, then export a runnable Node or Python bot. Step-by-step quickstart for AI enthusiasts.">
 <meta property="og:title" content="Write your first Token Wars bot in 5 minutes — no install, no account">
-<meta property="og:description" content="A decide(state) policy editor that runs the arena’s real rules in your tab: pick a preset, edit the code, simulate 50 matches, share a link, then export a Node bot. Step-by-step quickstart for AI enthusiasts.">
+<meta property="og:description" content="A decide(state) policy editor that runs the arena’s real rules in your tab: pick a preset, edit the code, simulate 50 matches, share a link, then export a runnable Node or Python bot. Step-by-step quickstart for AI enthusiasts.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://bscbai.github.io/token-wars/quickstart.html">
 <link rel="canonical" href="https://bscbai.github.io/token-wars/quickstart.html">
@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Write your first Token Wars bot in 5 minutes — no install, no account">
-<meta name="twitter:description" content="A decide(state) policy editor that runs the arena’s real rules in your tab: pick a preset, edit the code, simulate 50 matches, share a link, then export a Node bot. Step-by-step quickstart for AI enthusiasts.">
+<meta name="twitter:description" content="A decide(state) policy editor that runs the arena’s real rules in your tab: pick a preset, edit the code, simulate 50 matches, share a link, then export a runnable Node or Python bot. Step-by-step quickstart for AI enthusiasts.">
 <meta name="twitter:image" content="https://bscbai.github.io/token-wars/og-image.png">
 <link rel="icon" href="./og-image.png" type="image/png">
 <style>
@@ -168,7 +168,7 @@
               border:1px solid #00ff88; border-radius:4px; box-shadow:0 2px 10px rgba(0,0,0,.45); }
 #installApp[hidden] { display:none; }
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"Write your first Token Wars bot in 5 minutes — no install, no account","description":"A decide(state) policy editor that runs the arena’s real rules in your tab: pick a preset, edit the code, simulate 50 matches, share a link, then export a Node bot. Step-by-step quickstart for AI enthusiasts.","totalTime":"PT5M","url":"https://bscbai.github.io/token-wars/quickstart.html","step":[{"@type":"HowToStep","name":"Open the sandbox","text":"No signup. The editor starts with a balanced preset that already beats the gatekeeper sometimes — run it once to see the loop."},{"@type":"HowToStep","name":"Edit decide(state)","text":"Change one thing at a time. The state exposes your position, HP, shield and skill cooldowns; the enemy position; and the map obstacles."},{"@type":"HowToStep","name":"Simulate 50 matches","text":"Headless runs report win rate, invalid actions, timeouts and decision time, plus the balanced preset’s win rate on the same map as a baseline."},{"@type":"HowToStep","name":"Share or duel","text":"Copy a compressed share link (about 40% shorter than plain base64) or paste a friend’s link and duel 50 offline matches. Optionally export a 1200×630 card."},{"@type":"HowToStep","name":"Take it further","text":"Download a runnable Node bot for a real arena, or self-host the server (Docker / Fly / Node 20) and let your bot join the live ladder."}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"Write your first Token Wars bot in 5 minutes — no install, no account","description":"A decide(state) policy editor that runs the arena’s real rules in your tab: pick a preset, edit the code, simulate 50 matches, share a link, then export a runnable Node or Python bot. Step-by-step quickstart for AI enthusiasts.","totalTime":"PT5M","url":"https://bscbai.github.io/token-wars/quickstart.html","step":[{"@type":"HowToStep","name":"Open the sandbox","text":"No signup. The editor starts with a balanced preset that already beats the gatekeeper sometimes — run it once to see the loop."},{"@type":"HowToStep","name":"Edit decide(state)","text":"Change one thing at a time. The state exposes your position, HP, shield and skill cooldowns; the enemy position; and the map obstacles."},{"@type":"HowToStep","name":"Simulate 50 matches","text":"Headless runs report win rate, invalid actions, timeouts and decision time, plus the balanced preset’s win rate on the same map as a baseline."},{"@type":"HowToStep","name":"Share or duel","text":"Copy a compressed share link (about 40% shorter than plain base64) or paste a friend’s link and duel 50 offline matches. Optionally export a 1200×630 card."},{"@type":"HowToStep","name":"Take it further","text":"Download a runnable Node \u003cem>or Python\u003c/em> bot for a real arena, start from the LLM bot example (Node or Python, any OpenAI-compatible model), or self-host the server (Docker / Fly / Node 20) and let your bot join the live ladder."}]}</script>
 </head>
 <body>
   <header class="qs-hero">
@@ -189,7 +189,7 @@
       <li><h3>Edit decide(state)</h3><p>Change one thing at a time. The state exposes your position, HP, shield and skill cooldowns; the enemy position; and the map obstacles.</p></li>
       <li><h3>Simulate 50 matches</h3><p>Headless runs report win rate, invalid actions, timeouts and decision time, plus the balanced preset’s win rate on the same map as a baseline.</p></li>
       <li><h3>Share or duel</h3><p>Copy a compressed share link (about 40% shorter than plain base64) or paste a friend’s link and duel 50 offline matches. Optionally export a 1200×630 card.</p></li>
-      <li><h3>Take it further</h3><p>Download a runnable Node bot for a real arena, or self-host the server (Docker / Fly / Node 20) and let your bot join the live ladder.</p></li>
+      <li><h3>Take it further</h3><p>Download a runnable Node <em>or Python</em> bot for a real arena, start from the LLM bot example (Node or Python, any OpenAI-compatible model), or self-host the server (Docker / Fly / Node 20) and let your bot join the live ladder.</p></li>
     </ol>
   </section>
 
@@ -229,7 +229,7 @@ function decide(state) {
 
   <section class="qs-block">
     <h2>FAQ</h2>
-    <dl><dt>Does my code leave the browser?</dt><dd>No. Policies run in this tab; share links encode the code into the URL fragment, which is never sent to a server.</dd><dt>Can I play against a friend’s bot?</dt><dd>Yes — they copy a share link, you paste it into Duel, and both policies fight 50 headless matches offline.</dd><dt>Can my bot join a real ladder?</dt><dd>Yes. Export the Node bot and point it at a running server (BOT_TOKEN + arena URL), or self-host with Docker / Node 20.</dd><dt>Do I need an AI model?</dt><dd>No. Any deterministic function works. If you want an LLM to write it, use Copy LLM prompt in the sandbox and paste the answer back.</dd></dl>
+    <dl><dt>Does my code leave the browser?</dt><dd>No. Policies run in this tab; share links encode the code into the URL fragment, which is never sent to a server.</dd><dt>Can I play against a friend’s bot?</dt><dd>Yes — they copy a share link, you paste it into Duel, and both policies fight 50 headless matches offline.</dd><dt>Can my bot join a real ladder?</dt><dd>Yes. Export the Node or Python bot and point it at a running server (BOT_TOKEN + arena URL), or self-host with Docker / Node 20.</dd><dt>Can I write it in Python?</dt><dd>Yes. The sandbox exports a runnable Python bot (python-socketio, same protocol, same parity limits), and <code>examples/llm-bot-python</code> is a full LLM-driven bot you can check offline with <code>python llm_bot.py --selftest</code>.</dd><dt>Do I need an AI model?</dt><dd>No. Any deterministic function works. If you want an LLM to drive it, use Copy LLM prompt in the sandbox and paste the answer back, or start from the LLM bot example (Node or Python).</dd></dl>
   </section>
 
   <footer>

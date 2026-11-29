@@ -1163,7 +1163,7 @@ const QUICK_STRINGS = {
   en: {
     htmlLang: 'en',
     title: 'Write your first Token Wars bot in 5 minutes — no install, no account',
-    description: 'A decide(state) policy editor that runs the arena\u2019s real rules in your tab: pick a preset, edit the code, simulate 50 matches, share a link, then export a Node bot. Step-by-step quickstart for AI enthusiasts.',
+    description: 'A decide(state) policy editor that runs the arena\u2019s real rules in your tab: pick a preset, edit the code, simulate 50 matches, share a link, then export a runnable Node or Python bot. Step-by-step quickstart for AI enthusiasts.',
     kicker: 'QUICKSTART',
     lead: 'The arena accepts a plain function: <code>decide(state)</code> returns one action. '
       + 'Everything below runs in your browser with the same protocol validation, cooldowns and timeout limits as the live ladder.',
@@ -1179,7 +1179,7 @@ const QUICK_STRINGS = {
     step4Title: 'Share or duel',
     step4Body: 'Copy a compressed share link (about 40% shorter than plain base64) or paste a friend\u2019s link and duel 50 offline matches. Optionally export a 1200\u00d7630 card.',
     step5Title: 'Take it further',
-    step5Body: 'Download a runnable Node bot for a real arena, or self-host the server (Docker / Fly / Node 20) and let your bot join the live ladder.',
+    step5Body: 'Download a runnable Node <em>or Python</em> bot for a real arena, start from the LLM bot example (Node or Python, any OpenAI-compatible model), or self-host the server (Docker / Fly / Node 20) and let your bot join the live ladder.',
     codeTitle: 'A minimal policy',
     code: MINIMAL_POLICY_EN,
     codeNote: 'Paste this into the editor, press Ctrl+Enter, then Simulate 50. It is intentionally simple: walk toward the enemy, attack in range, shield when low.',
@@ -1214,8 +1214,9 @@ const QUICK_STRINGS = {
     faq: [
       ['Does my code leave the browser?', 'No. Policies run in this tab; share links encode the code into the URL fragment, which is never sent to a server.'],
       ['Can I play against a friend\u2019s bot?', 'Yes — they copy a share link, you paste it into Duel, and both policies fight 50 headless matches offline.'],
-      ['Can my bot join a real ladder?', 'Yes. Export the Node bot and point it at a running server (BOT_TOKEN + arena URL), or self-host with Docker / Node 20.'],
-      ['Do I need an AI model?', 'No. Any deterministic function works. If you want an LLM to write it, use Copy LLM prompt in the sandbox and paste the answer back.'],
+      ['Can my bot join a real ladder?', 'Yes. Export the Node or Python bot and point it at a running server (BOT_TOKEN + arena URL), or self-host with Docker / Node 20.'],
+      ['Can I write it in Python?', 'Yes. The sandbox exports a runnable Python bot (python-socketio, same protocol, same parity limits), and <code>examples/llm-bot-python</code> is a full LLM-driven bot you can check offline with <code>python llm_bot.py --selftest</code>.'],
+      ['Do I need an AI model?', 'No. Any deterministic function works. If you want an LLM to drive it, use Copy LLM prompt in the sandbox and paste the answer back, or start from the LLM bot example (Node or Python).'],
     ],
     shareText: 'Write your first Token Wars bot in 5 minutes: edit decide(state), simulate 50 matches, share a link or duel a friend — all in the browser.',
     otherLang: '中文',
@@ -1229,7 +1230,7 @@ const QUICK_STRINGS = {
   zh: {
     htmlLang: 'zh-CN',
     title: '5 分钟写出你的第一个 Token Wars bot——免安装、免账号',
-    description: '在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出 Node bot。面向 AI 爱好者的分步上手页。',
+    description: '在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出可直接运行的 Node 或 Python bot。面向 AI 爱好者的分步上手页。',
     kicker: '5 分钟上手',
     lead: '竞技场只要求一个普通函数：<code>decide(state)</code> 返回一个动作。'
       + '下面所有步骤都在你的浏览器里完成，协议校验、冷却与超时限制与线上天梯完全一致。',
@@ -1245,7 +1246,7 @@ const QUICK_STRINGS = {
     step4Title: '分享或对战',
     step4Body: '复制压缩分享链接（比裸 base64 约短 40%），或粘贴朋友的链接离线对打 50 场；还能导出 1200×630 对战图。',
     step5Title: '继续深入',
-    step5Body: '导出可直接运行的 Node bot 参加真实竞技场，或自托管服务端（Docker / Fly / Node 20）让 bot 进入实时天梯。',
+    step5Body: '导出可直接运行的 Node <em>或 Python</em> bot 参加真实竞技场，或从 LLM bot 示例（Node / Python，任意 OpenAI 兼容模型）起步，也可自托管服务端（Docker / Fly / Node 20）让 bot 进入实时天梯。',
     codeTitle: '最小可用策略',
     code: MINIMAL_POLICY_ZH,
     codeNote: '把它粘进编辑器，按 Ctrl+Enter 运行，再点 Simulate 50。逻辑刻意简单：朝对手走、进入射程就普攻、血少先举盾。',
@@ -1280,8 +1281,9 @@ const QUICK_STRINGS = {
     faq: [
       ['我的代码会上传吗？', '不会。策略只在这个标签页里执行；分享链接把代码压缩进 URL fragment，不会发给服务器。'],
       ['能和朋友的 bot 对战吗？', '可以——对方复制分享链接，你粘进 Duel，双方策略离线打 50 场。'],
-      ['bot 能进真实天梯吗？', '能。导出 Node bot 并用 BOT_TOKEN + 竞技场地址连接运行中的服务端，或用 Docker / Node 20 自托管。'],
-      ['需要接大模型吗？', '不需要，任何确定性函数都能跑。想让 LLM 写，用沙盒里的「复制 LLM 提示词」，再把生成的代码粘回来。'],
+      ['bot 能进真实天梯吗？', '能。导出 Node 或 Python bot，用 BOT_TOKEN + 竞技场地址连接运行中的服务端，或用 Docker / Node 20 自托管。'],
+      ['能用 Python 写吗？', '可以。沙盒能导出可直接运行的 Python bot（python-socketio，同一套协议与 parity 限制），<code>examples/llm-bot-python</code> 则是完整的 LLM 驱动版本，可用 <code>python llm_bot.py --selftest</code> 离线自检。'],
+      ['需要接大模型吗？', '不需要，任何确定性函数都能跑。想让 LLM 驱动，用沙盒里的「复制 LLM 提示词」把生成代码粘回来，或直接从 LLM bot 示例（Node / Python）起步。'],
     ],
     shareText: '5 分钟写出你的第一个 Token Wars bot：改 decide(state)、模拟 50 场、分享链接或和朋友对战，全程在浏览器里。',
     otherLang: 'EN',

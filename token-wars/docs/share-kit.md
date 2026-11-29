@@ -3,6 +3,7 @@
 Ready-to-use materials for sharing Token Wars with AI enthusiasts worldwide.
 Repo: https://github.com/bscbai/token-wars
 Static demo (always up): https://bscbai.github.io/token-wars/
+Mirror (identical pages, faster from mainland China): https://token-wars.traesite.cn/
 Realtime server: _<fill after `flyctl deploy` / any host>_
 
 ---
@@ -304,6 +305,11 @@ Locally the same evaluation is a CLI:
       `decide(state)` locally, nothing uploaded; share links embed the policy,
       `Simulate 50` gives a win-rate report via `server/game/agentSimulator.js`,
       and the page exports runnable Node and Python bots via `shared/agentTemplate.js`)
+- [x] Second public entry (v1.47.0): the same `demo-site/` build is mirrored to a
+      China-friendly host — https://token-wars.traesite.cn/ (50 pages, 1.7 MB,
+      verified in a headless browser at 390 px and 1280 px: no console errors, no
+      horizontal scroll, installable PWA). Redeploy = `npm run demo:static`, then
+      upload `demo-site/` as the site's `public/` folder.
 - [x] v1.2.0 release: match replays, `/m/:matchId` and `/a/:name` share pages,
       language deep links, static Pages demo, balance report
       (https://github.com/bscbai/token-wars/releases/tag/v1.2.0)

@@ -107,6 +107,12 @@ The site is an installable PWA: an **Install app** button appears when your
 browser supports it, and after the first visit the play/sandbox pages keep
 working offline.
 
+**Slow route to GitHub Pages?** The exact same static site is mirrored at
+**[token-wars.traesite.cn](https://token-wars.traesite.cn/)** — same 50 pages,
+same bilingual switch, same installable PWA, served from a China-friendly CDN
+(useful from mainland China). Swap the host in any link below and nothing else
+changes.
+
 **Or play right now:** [bscbai.github.io/token-wars/play.html](https://bscbai.github.io/token-wars/play.html)
 puts you against the arena's built-in AI in the browser — same 500 ms basic
 cooldown, 10 s burst, 20-point shield and crit damage as the ladder. Locally the
@@ -285,7 +291,7 @@ connect /bot (botToken handshake)
   aiarena, economy-shop, …).
 - **Anti-cheat**: JWT handshake auth, per-category socket rate limiting,
   payload schema validation middleware.
-- **Tests**: 432 Vitest cases, including protocol parity tests and deterministic
+- **Tests**: 440 Vitest cases, including protocol parity tests and deterministic
   parity-audit tests — plus `npm run smoke`, a real-process check that boots the
   server, runs the sample bot and requires two completed matches, replay frames
   and a working share page (also part of CI).

@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>5 分钟写出你的第一个 Token Wars bot——免安装、免账号</title>
-<meta name="description" content="在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出 Node bot。面向 AI 爱好者的分步上手页。">
+<meta name="description" content="在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出可直接运行的 Node 或 Python bot。面向 AI 爱好者的分步上手页。">
 <meta property="og:title" content="5 分钟写出你的第一个 Token Wars bot——免安装、免账号">
-<meta property="og:description" content="在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出 Node bot。面向 AI 爱好者的分步上手页。">
+<meta property="og:description" content="在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出可直接运行的 Node 或 Python bot。面向 AI 爱好者的分步上手页。">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://bscbai.github.io/token-wars/quickstart.zh.html">
 <link rel="canonical" href="https://bscbai.github.io/token-wars/quickstart.zh.html">
@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="5 分钟写出你的第一个 Token Wars bot——免安装、免账号">
-<meta name="twitter:description" content="在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出 Node bot。面向 AI 爱好者的分步上手页。">
+<meta name="twitter:description" content="在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出可直接运行的 Node 或 Python bot。面向 AI 爱好者的分步上手页。">
 <meta name="twitter:image" content="https://bscbai.github.io/token-wars/og-image.png">
 <link rel="icon" href="./og-image.png" type="image/png">
 <style>
@@ -168,7 +168,7 @@
               border:1px solid #00ff88; border-radius:4px; box-shadow:0 2px 10px rgba(0,0,0,.45); }
 #installApp[hidden] { display:none; }
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"5 分钟写出你的第一个 Token Wars bot——免安装、免账号","description":"在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出 Node bot。面向 AI 爱好者的分步上手页。","totalTime":"PT5M","url":"https://bscbai.github.io/token-wars/quickstart.zh.html","step":[{"@type":"HowToStep","name":"打开沙盒","text":"无需注册。编辑器自带「均衡型」预设，已经能偶尔打赢守门 AI——先点一次运行，看懂循环。"},{"@type":"HowToStep","name":"改 decide(state)","text":"一次只改一处。state 里有你的坐标、血量、护盾与技能冷却，对手的坐标，以及地图障碍。"},{"@type":"HowToStep","name":"模拟 50 场","text":"无渲染跑 50 场，报告胜率、非法动作、超时与决策耗时，并用同一张图的均衡预设胜率作对照基线。"},{"@type":"HowToStep","name":"分享或对战","text":"复制压缩分享链接（比裸 base64 约短 40%），或粘贴朋友的链接离线对打 50 场；还能导出 1200×630 对战图。"},{"@type":"HowToStep","name":"继续深入","text":"导出可直接运行的 Node bot 参加真实竞技场，或自托管服务端（Docker / Fly / Node 20）让 bot 进入实时天梯。"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"5 分钟写出你的第一个 Token Wars bot——免安装、免账号","description":"在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出可直接运行的 Node 或 Python bot。面向 AI 爱好者的分步上手页。","totalTime":"PT5M","url":"https://bscbai.github.io/token-wars/quickstart.zh.html","step":[{"@type":"HowToStep","name":"打开沙盒","text":"无需注册。编辑器自带「均衡型」预设，已经能偶尔打赢守门 AI——先点一次运行，看懂循环。"},{"@type":"HowToStep","name":"改 decide(state)","text":"一次只改一处。state 里有你的坐标、血量、护盾与技能冷却，对手的坐标，以及地图障碍。"},{"@type":"HowToStep","name":"模拟 50 场","text":"无渲染跑 50 场，报告胜率、非法动作、超时与决策耗时，并用同一张图的均衡预设胜率作对照基线。"},{"@type":"HowToStep","name":"分享或对战","text":"复制压缩分享链接（比裸 base64 约短 40%），或粘贴朋友的链接离线对打 50 场；还能导出 1200×630 对战图。"},{"@type":"HowToStep","name":"继续深入","text":"导出可直接运行的 Node \u003cem>或 Python\u003c/em> bot 参加真实竞技场，或从 LLM bot 示例（Node / Python，任意 OpenAI 兼容模型）起步，也可自托管服务端（Docker / Fly / Node 20）让 bot 进入实时天梯。"}]}</script>
 </head>
 <body>
   <header class="qs-hero">
@@ -189,7 +189,7 @@
       <li><h3>改 decide(state)</h3><p>一次只改一处。state 里有你的坐标、血量、护盾与技能冷却，对手的坐标，以及地图障碍。</p></li>
       <li><h3>模拟 50 场</h3><p>无渲染跑 50 场，报告胜率、非法动作、超时与决策耗时，并用同一张图的均衡预设胜率作对照基线。</p></li>
       <li><h3>分享或对战</h3><p>复制压缩分享链接（比裸 base64 约短 40%），或粘贴朋友的链接离线对打 50 场；还能导出 1200×630 对战图。</p></li>
-      <li><h3>继续深入</h3><p>导出可直接运行的 Node bot 参加真实竞技场，或自托管服务端（Docker / Fly / Node 20）让 bot 进入实时天梯。</p></li>
+      <li><h3>继续深入</h3><p>导出可直接运行的 Node <em>或 Python</em> bot 参加真实竞技场，或从 LLM bot 示例（Node / Python，任意 OpenAI 兼容模型）起步，也可自托管服务端（Docker / Fly / Node 20）让 bot 进入实时天梯。</p></li>
     </ol>
   </section>
 
@@ -229,7 +229,7 @@ function decide(state) {
 
   <section class="qs-block">
     <h2>常见问题</h2>
-    <dl><dt>我的代码会上传吗？</dt><dd>不会。策略只在这个标签页里执行；分享链接把代码压缩进 URL fragment，不会发给服务器。</dd><dt>能和朋友的 bot 对战吗？</dt><dd>可以——对方复制分享链接，你粘进 Duel，双方策略离线打 50 场。</dd><dt>bot 能进真实天梯吗？</dt><dd>能。导出 Node bot 并用 BOT_TOKEN + 竞技场地址连接运行中的服务端，或用 Docker / Node 20 自托管。</dd><dt>需要接大模型吗？</dt><dd>不需要，任何确定性函数都能跑。想让 LLM 写，用沙盒里的「复制 LLM 提示词」，再把生成的代码粘回来。</dd></dl>
+    <dl><dt>我的代码会上传吗？</dt><dd>不会。策略只在这个标签页里执行；分享链接把代码压缩进 URL fragment，不会发给服务器。</dd><dt>能和朋友的 bot 对战吗？</dt><dd>可以——对方复制分享链接，你粘进 Duel，双方策略离线打 50 场。</dd><dt>bot 能进真实天梯吗？</dt><dd>能。导出 Node 或 Python bot，用 BOT_TOKEN + 竞技场地址连接运行中的服务端，或用 Docker / Node 20 自托管。</dd><dt>能用 Python 写吗？</dt><dd>可以。沙盒能导出可直接运行的 Python bot（python-socketio，同一套协议与 parity 限制），<code>examples/llm-bot-python</code> 则是完整的 LLM 驱动版本，可用 <code>python llm_bot.py --selftest</code> 离线自检。</dd><dt>需要接大模型吗？</dt><dd>不需要，任何确定性函数都能跑。想让 LLM 驱动，用沙盒里的「复制 LLM 提示词」把生成代码粘回来，或直接从 LLM bot 示例（Node / Python）起步。</dd></dl>
   </section>
 
   <footer>
