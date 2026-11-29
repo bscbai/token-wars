@@ -354,6 +354,8 @@ const FMT = {
       + ` · decision avg ${o.avgDecisionMs}ms / max ${o.maxDecisionMs}ms`
       + ` · map ${map} · ${o.wallMs}ms wall`,
     simBaseline: (o) => ` · balanced preset ${o.winRate}% win for reference`,
+    invalidBreakdown: (list) => `\ninvalid reasons: ${list}`,
+    invalidLive: (hint, n) => `Invalid action #${n}: ${hint}`,
     simAllHeader: (t) => `${t.matches} matches vs the gatekeeper (20 per map):`
       + ` ${t.wins}W / ${t.losses}L / ${t.draws}D`,
     simAllRow: (map, o) => ` · ${map}: ${o.wins}W / ${o.losses}L (${o.winRate}%)`,
@@ -399,6 +401,8 @@ const FMT = {
       + ` · 决策 平均 ${o.avgDecisionMs}ms / 最大 ${o.maxDecisionMs}ms`
       + ` · 地图 ${map} · 总耗时 ${o.wallMs}ms`,
     simBaseline: (o) => ` · 参考：均衡预设胜率 ${o.winRate}%`,
+    invalidBreakdown: (list) => `\n非法原因：${list}`,
+    invalidLive: (hint, n) => `第 ${n} 次非法动作：${hint}`,
     simAllHeader: (t) => `${t.matches} 场对守门 AI（每图 20 场）：`
       + `${t.wins}胜 / ${t.losses}负 / ${t.draws}平`,
     simAllRow: (map, o) => ` · ${map}：${o.wins}胜 ${o.losses}负（${o.winRate}%）`,
@@ -452,6 +456,59 @@ const f = (key, ...args) => {
   const table = FMT[lang] || FMT.en;
   return (table[key] || FMT.en[key])(...args);
 };
+
+// 非法动作原因 → 人话（沙盒里最常见的排查问题就是「为什么我的动作被判非法」）
+const INVALID_HINTS = {
+  en: {
+    invalid_action_type: 'unknown action type — return move / attack / skill / shield / idle',
+    invalid_coordinates: 'move target is not an integer or is outside the map',
+    invalid_skill: 'unknown skill id — use token_burst / dodge_roll / shield',
+    invalid_envelope: 'malformed action message',
+    invalid_tokens_used: 'tokensUsed must be a non-negative integer',
+    out_of_range: 'attack/skill used while Manhattan distance > 2',
+    cooldown: 'skill is still on cooldown',
+    invalid_move: 'move is not one orthogonal cell or the cell is blocked',
+    shield_active: 'shield is already up',
+    invalid_action: 'action not supported by the rules',
+  },
+  zh: {
+    invalid_action_type: '未知动作类型——只能是 move / attack / skill / shield / idle',
+    invalid_coordinates: '移动目标不是整数或超出地图范围',
+    invalid_skill: '未知技能 id——只能是 token_burst / dodge_roll / shield',
+    invalid_envelope: '动作消息格式不对',
+    invalid_tokens_used: 'tokensUsed 必须是非负整数',
+    out_of_range: '距离大于 2 时用了攻击/技能',
+    cooldown: '技能还在冷却中',
+    invalid_move: '移动不是相邻一格，或目标格被阻挡',
+    shield_active: '护盾已经开着',
+    invalid_action: '规则不支持该动作',
+  },
+};
+
+function hintFor(code) {
+  const table = INVALID_HINTS[lang] || INVALID_HINTS.en;
+  return table[code] || code;
+}
+
+/** 从 executeAgentAction 的 `idle(out_of_range)` 标签里取出原因码 */
+function reasonFromLabel(label) {
+  const m = /idle\(([^)]+)\)/.exec(label || '');
+  return m ? m[1] : 'invalid_action';
+}
+
+/** 把 { code: count } 拼成「人话 ×次数」，最多 3 条 */
+function reasonsToList(reasons) {
+  return Object.entries(reasons || {})
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([code, n]) => `${hintFor(code)} ×${n}`)
+    .join(' · ');
+}
+
+function invalidBreakdownText(result) {
+  const list = reasonsToList(result && result.invalidReasons);
+  return list ? f('invalidBreakdown', list) : '';
+}
 
 // 给 LLM 的提示词：把 state/动作/规则一次说清，生成结果可直接粘回编辑器
 const LLM_PROMPTS = {
@@ -536,6 +593,13 @@ let duelReplay = null; // { frames, idx, timer, map, out }，「看一场对战�
 let lastResult = null;
 let lastReasonKey = null;
 let trace = [];
+let liveInvalidReasons = {}; // 单场对局里的非法动作原因计数（展示用）
+
+/** 记一次非法动作并在错误行说明「为什么」 */
+function noteLiveInvalid(code) {
+  liveInvalidReasons[code] = (liveInvalidReasons[code] || 0) + 1;
+  ui.error.textContent = f('invalidLive', hintFor(code), stats.invalid);
+}
 
 const isWalkable = (x, y) => x >= 0 && y >= 0 && x < MAP.width && y < MAP.height
   && !MAP.obstacles.some(([ox, oy]) => ox === x && oy === y);
@@ -576,6 +640,7 @@ function start() {
   stop();
   hideDuelReplay();
   lastError = '';
+  liveInvalidReasons = {};
   ui.error.textContent = '';
   if (ui.shareStatus.textContent === t('fencesStripped')) ui.shareStatus.textContent = '';
   ui.result.classList.remove('show');
@@ -670,6 +735,7 @@ function downloadTrace() {
     reason: lastReasonKey,
     policy: normalizePolicyCode(ui.editor.value),
     stats: { ...stats },
+    invalidReasons: { ...liveInvalidReasons },
     ticks: trace,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -745,10 +811,14 @@ function playerTurn(now) {
   if (!validation.valid) {
     stats.invalid++;
     lastAction = `idle(${validation.code})`;
+    noteLiveInvalid(validation.code);
     return true;
   }
   const applied = executeAgentAction(you, enemy, validation.action, { now, map: MAP, isWalkable });
-  if (applied.invalid) stats.invalid++;
+  if (applied.invalid) {
+    stats.invalid++;
+    noteLiveInvalid(reasonFromLabel(applied.label));
+  }
   lastAction = applied.label;
   return true;
 }
@@ -865,7 +935,8 @@ function simulateBatch() {
       const out = simulateMatches(policy, { count: 50, map });
       // 同一张图再跑一次内置「均衡型」预设，给胜率一个可对照的基线
       const baseline = simulateMatches(compilePolicy(SAMPLE_BALANCED), { count: 50, map });
-      ui.simResult.textContent = f('simResult', out, mapName) + f('simBaseline', baseline);
+      ui.simResult.textContent = f('simResult', out, mapName) + f('simBaseline', baseline)
+        + invalidBreakdownText(out);
       lastSim = { kind: 'single', out, baseline, mapName, mapId: map.id };
       ui.shareCard.hidden = false;
     } catch (err) {
@@ -905,13 +976,20 @@ function simulateAllMaps() {
         acc.timeouts += out.timeouts;
         acc._ticks += out.avgTicks * out.matches;
         acc._decision += out.avgDecisionMs * out.matches;
+        for (const [code, n] of Object.entries(out.invalidReasons || {})) {
+          acc.invalidReasons[code] = (acc.invalidReasons[code] || 0) + n;
+        }
         return acc;
-      }, { matches: 0, wins: 0, losses: 0, draws: 0, invalid: 0, timeouts: 0, _ticks: 0, _decision: 0 });
+      }, {
+        matches: 0, wins: 0, losses: 0, draws: 0, invalid: 0, timeouts: 0,
+        _ticks: 0, _decision: 0, invalidReasons: {},
+      });
       total.avgTicks = Math.round(total._ticks / total.matches);
       total.avgDecisionMs = Math.round((total._decision / total.matches) * 100) / 100;
       total.winRate = Math.round((total.wins / total.matches) * 100);
       ui.simResult.textContent = `${f('simAllHeader', total)}\n`
-        + rows.map(({ map, out }) => f('simAllRow', mapNameOf(map), out)).join('\n');
+        + rows.map(({ map, out }) => f('simAllRow', mapNameOf(map), out)).join('\n')
+        + invalidBreakdownText(total);
       lastSim = { kind: 'all', rows, total };
       ui.shareCard.hidden = false;
     } catch (err) {
@@ -961,7 +1039,7 @@ function runDaily() {
       const out = simulateMatches(policy, opts);
       const baseline = simulateMatches(compilePolicy(SAMPLE_BALANCED), opts);
       ui.simResult.textContent = `${f('dailyPrefix', info.number, mapName, mutText)}\n`
-        + f('simResult', out, mapName) + f('simBaseline', baseline);
+        + f('simResult', out, mapName) + f('simBaseline', baseline) + invalidBreakdownText(out);
       lastSim = {
         kind: 'single', out, baseline, mapName, mapId: map.id,
         daily: { number: info.number, mut: mutText },
@@ -1331,7 +1409,8 @@ function runDuel() {
       lastDuelMeta = { mapId: map.id, mapName };
       ui.duelCard.hidden = false;
       ui.duelWatch.hidden = false;
-      ui.duelResult.textContent = f('duelResult', out, mapName);
+      ui.duelResult.textContent = f('duelResult', out, mapName)
+        + (out.aInvalid > 0 ? invalidBreakdownText({ invalidReasons: out.aInvalidReasons }) : '');
     } catch (err) {
       ui.error.textContent = f('duelFailed', err.message);
       ui.duelResult.textContent = '';

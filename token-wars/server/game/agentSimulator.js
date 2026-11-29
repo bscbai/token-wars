@@ -32,6 +32,22 @@ function isWalkableOn(map, x, y) {
   return !map.obstacles.some(([ox, oy]) => ox === x && oy === y);
 }
 
+/**
+ * 记录一次非法动作的原因（协议层 code 或规则层 idle(...) 标签）。
+ * 只保留首个样本消息，够作者定位问题即可。
+ */
+function noteInvalid(stats, code, message) {
+  if (!code) return;
+  stats.invalidReasons[code] = (stats.invalidReasons[code] || 0) + 1;
+  if (message && !stats.invalidSamples[code]) stats.invalidSamples[code] = message;
+}
+
+/** 从 executeAgentAction 的 `idle(out_of_range)` 标签里取出原因码 */
+function reasonFromLabel(label) {
+  const m = /idle\(([^)]+)\)/.exec(label || '');
+  return m ? m[1] : 'invalid_action';
+}
+
 function buildState(you, enemy, tick, now, elapsed, map, maxMs) {
   return {
     matchId: 'sim',
@@ -97,7 +113,10 @@ function simulateMatch(policy, options = {}) {
   applySimRules(you, enemy, options.rules);
 
   const isWalkable = (x, y) => isWalkableOn(map, x, y);
-  const stats = { invalid: 0, timeouts: 0, consecutiveTimeouts: 0, decisions: 0, totalMs: 0, maxMs: 0 };
+  const stats = {
+    invalid: 0, timeouts: 0, consecutiveTimeouts: 0, decisions: 0, totalMs: 0, maxMs: 0,
+    invalidReasons: Object.create(null), invalidSamples: Object.create(null),
+  };
 
   const finish = (result, reason, extra = {}) => ({
     result,
@@ -106,6 +125,8 @@ function simulateMatch(policy, options = {}) {
     invalid: stats.invalid,
     timeouts: stats.timeouts,
     decisions: stats.decisions,
+    invalidReasons: { ...stats.invalidReasons },
+    invalidSamples: { ...stats.invalidSamples },
     avgDecisionMs: stats.decisions ? Math.round((stats.totalMs / stats.decisions) * 100) / 100 : 0,
     maxDecisionMs: Math.round(stats.maxMs * 100) / 100,
     ...extra,
@@ -152,9 +173,13 @@ function simulateMatch(policy, options = {}) {
         const validation = validateActionMessage(msg, { width: map.width, height: map.height });
         if (!validation.valid) {
           stats.invalid++;
+          noteInvalid(stats, validation.code, validation.message);
         } else {
           const applied = executeAgentAction(you, enemy, validation.action, { now, map, isWalkable });
-          if (applied.invalid) stats.invalid++;
+          if (applied.invalid) {
+            stats.invalid++;
+            noteInvalid(stats, reasonFromLabel(applied.label));
+          }
         }
       }
     }
@@ -184,6 +209,7 @@ function simulateMatches(policy, options = {}) {
   const summary = {
     matches: count, wins: 0, losses: 0, draws: 0, invalid: 0, timeouts: 0, errors: 0,
     totalTicks: 0, avgTicks: 0, avgDecisionMs: 0, maxDecisionMs: 0, wallMs: 0, winRate: 0,
+    invalidReasons: Object.create(null), invalidSamples: Object.create(null),
     maxMs: options.maxMs || (options.rules && options.rules.maxMs) || MAX_MS,
     rules: options.rules ? { ...options.rules } : null,
   };
@@ -197,6 +223,12 @@ function simulateMatches(policy, options = {}) {
     else summary.draws++;
     summary.invalid += one.invalid;
     summary.timeouts += one.timeouts;
+    for (const [code, n] of Object.entries(one.invalidReasons || {})) {
+      summary.invalidReasons[code] = (summary.invalidReasons[code] || 0) + n;
+    }
+    for (const [code, msg] of Object.entries(one.invalidSamples || {})) {
+      if (!summary.invalidSamples[code]) summary.invalidSamples[code] = msg;
+    }
     if (one.error) summary.errors++;
     summary.totalTicks += one.ticks;
     decisionTotal += one.avgDecisionMs * one.decisions;
@@ -214,7 +246,10 @@ function simulateMatches(policy, options = {}) {
 // --- 两个外部策略对打（CLI --opponent / 未来沙盒对战） ------------------------
 
 function freshSideStats() {
-  return { invalid: 0, timeouts: 0, consecutiveTimeouts: 0, decisions: 0, totalMs: 0, maxMs: 0, error: null };
+  return {
+    invalid: 0, timeouts: 0, consecutiveTimeouts: 0, decisions: 0, totalMs: 0, maxMs: 0, error: null,
+    invalidReasons: Object.create(null), invalidSamples: Object.create(null),
+  };
 }
 
 function sideSummary(stats) {
@@ -222,6 +257,8 @@ function sideSummary(stats) {
     invalid: stats.invalid,
     timeouts: stats.timeouts,
     decisions: stats.decisions,
+    invalidReasons: { ...stats.invalidReasons },
+    invalidSamples: { ...stats.invalidSamples },
     avgDecisionMs: stats.decisions ? Math.round((stats.totalMs / stats.decisions) * 100) / 100 : 0,
     maxDecisionMs: Math.round(stats.maxMs * 100) / 100,
     error: stats.error || undefined,
@@ -283,10 +320,14 @@ function simulateDuel(policyA, policyB, options = {}) {
     );
     if (!validation.valid) {
       stats.invalid++;
+      noteInvalid(stats, validation.code, validation.message);
       return;
     }
     const applied = executeAgentAction(me, foe, validation.action, { now: 1_000_000 + elapsed, map, isWalkable });
-    if (applied.invalid) stats.invalid++;
+    if (applied.invalid) {
+      stats.invalid++;
+      noteInvalid(stats, reasonFromLabel(applied.label));
+    }
   };
 
   while (elapsed < maxMs && !finished) {
@@ -342,6 +383,11 @@ function simulateMatchesBetween(policyA, policyB, options = {}) {
     matches: count, aWins: 0, bWins: 0, draws: 0, totalTicks: 0, avgTicks: 0,
     aInvalid: 0, bInvalid: 0, aTimeouts: 0, bTimeouts: 0, aErrors: 0, bErrors: 0,
     winRateA: 0, winRateB: 0, wallMs: 0,
+    aInvalidReasons: Object.create(null), bInvalidReasons: Object.create(null),
+  };
+
+  const merge = (target, src) => {
+    for (const [code, n] of Object.entries(src || {})) target[code] = (target[code] || 0) + n;
   };
 
   for (let i = 0; i < count; i++) {
@@ -352,6 +398,8 @@ function simulateMatchesBetween(policyA, policyB, options = {}) {
     out.totalTicks += one.ticks;
     out.aInvalid += one.a.invalid;
     out.bInvalid += one.b.invalid;
+    merge(out.aInvalidReasons, one.a.invalidReasons);
+    merge(out.bInvalidReasons, one.b.invalidReasons);
     out.aTimeouts += one.a.timeouts;
     out.bTimeouts += one.b.timeouts;
     if (one.a.error) out.aErrors++;

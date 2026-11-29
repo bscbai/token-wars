@@ -168,7 +168,7 @@
               border:1px solid #00ff88; border-radius:4px; box-shadow:0 2px 10px rgba(0,0,0,.45); }
 #installApp[hidden] { display:none; }
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"5 分钟写出你的第一个 Token Wars bot——免安装、免账号","description":"在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出可直接运行的 Node 或 Python bot。面向 AI 爱好者的分步上手页。","totalTime":"PT5M","url":"https://bscbai.github.io/token-wars/quickstart.zh.html","step":[{"@type":"HowToStep","name":"打开沙盒","text":"无需注册。编辑器自带「均衡型」预设，已经能偶尔打赢守门 AI——先点一次运行，看懂循环。"},{"@type":"HowToStep","name":"改 decide(state)","text":"一次只改一处。state 里有你的坐标、血量、护盾与技能冷却，对手的坐标，以及地图障碍。"},{"@type":"HowToStep","name":"模拟 50 场","text":"无渲染跑 50 场，报告胜率、非法动作、超时与决策耗时，并用同一张图的均衡预设胜率作对照基线。"},{"@type":"HowToStep","name":"分享或对战","text":"复制压缩分享链接（比裸 base64 约短 40%），或粘贴朋友的链接离线对打 50 场；还能导出 1200×630 对战图。"},{"@type":"HowToStep","name":"继续深入","text":"导出可直接运行的 Node \u003cem>或 Python\u003c/em> bot 参加真实竞技场，或从 LLM bot 示例（Node / Python，任意 OpenAI 兼容模型）起步，也可自托管服务端（Docker / Fly / Node 20）让 bot 进入实时天梯。"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"5 分钟写出你的第一个 Token Wars bot——免安装、免账号","description":"在浏览器里编辑 decide(state) 策略，跑竞技场同款规则：选预设、改代码、模拟 50 场、分享链接，再导出可直接运行的 Node 或 Python bot。面向 AI 爱好者的分步上手页。","totalTime":"PT5M","url":"https://bscbai.github.io/token-wars/quickstart.zh.html","step":[{"@type":"HowToStep","name":"打开沙盒","text":"无需注册。编辑器自带「均衡型」预设，已经能偶尔打赢守门 AI——先点一次运行，看懂循环。"},{"@type":"HowToStep","name":"改 decide(state)","text":"一次只改一处。state 里有你的坐标、血量、护盾与技能冷却，对手的坐标，以及地图障碍。"},{"@type":"HowToStep","name":"模拟 50 场","text":"无渲染跑 50 场，报告胜率、非法动作、超时与决策耗时，并用同一张图的均衡预设胜率作对照基线；动作被拒时会说明原因（如「距离大于 2 时用了攻击/技能 ×550」），改 LLM 生成的策略不用猜。"},{"@type":"HowToStep","name":"分享或对战","text":"复制压缩分享链接（比裸 base64 约短 40%），或粘贴朋友的链接离线对打 50 场；还能导出 1200×630 对战图。"},{"@type":"HowToStep","name":"继续深入","text":"导出可直接运行的 Node \u003cem>或 Python\u003c/em> bot 参加真实竞技场，或从 LLM bot 示例（Node / Python，任意 OpenAI 兼容模型）起步，也可自托管服务端（Docker / Fly / Node 20）让 bot 进入实时天梯。"}]}</script>
 </head>
 <body>
   <header class="qs-hero">
@@ -187,7 +187,7 @@
     <ol class="qs-steps">
       <li><h3>打开沙盒</h3><p>无需注册。编辑器自带「均衡型」预设，已经能偶尔打赢守门 AI——先点一次运行，看懂循环。</p></li>
       <li><h3>改 decide(state)</h3><p>一次只改一处。state 里有你的坐标、血量、护盾与技能冷却，对手的坐标，以及地图障碍。</p></li>
-      <li><h3>模拟 50 场</h3><p>无渲染跑 50 场，报告胜率、非法动作、超时与决策耗时，并用同一张图的均衡预设胜率作对照基线。</p></li>
+      <li><h3>模拟 50 场</h3><p>无渲染跑 50 场，报告胜率、非法动作、超时与决策耗时，并用同一张图的均衡预设胜率作对照基线；动作被拒时会说明原因（如「距离大于 2 时用了攻击/技能 ×550」），改 LLM 生成的策略不用猜。</p></li>
       <li><h3>分享或对战</h3><p>复制压缩分享链接（比裸 base64 约短 40%），或粘贴朋友的链接离线对打 50 场；还能导出 1200×630 对战图。</p></li>
       <li><h3>继续深入</h3><p>导出可直接运行的 Node <em>或 Python</em> bot 参加真实竞技场，或从 LLM bot 示例（Node / Python，任意 OpenAI 兼容模型）起步，也可自托管服务端（Docker / Fly / Node 20）让 bot 进入实时天梯。</p></li>
     </ol>

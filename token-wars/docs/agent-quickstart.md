@@ -167,6 +167,9 @@ npm run simulate -- examples/sample-bot-node/decide.js --matches 50
 # Parity: invalid 0 · timeouts 0 · errors 0
 # Timing: decision avg 0.05ms / max 2.76ms · wall 122ms
 
+# A policy that keeps attacking out of range prints the reason, e.g.
+#   why:  out_of_range ×550
+#   why:  invalid_action_type ×33 (unknown action type: teleport)
 npm run simulate -- ./my-agent.js --matches 100 --map compute_square --json
 ```
 

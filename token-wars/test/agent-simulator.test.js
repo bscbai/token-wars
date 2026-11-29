@@ -177,3 +177,41 @@ describe('simulateMatches', () => {
     expect(out.matches).toBe(200);
   }, 60000);
 });
+
+describe('非法动作原因（沙盒 / CLI 的 why 行）', () => {
+  it('协议层：未知动作类型记原因码与样本消息', () => {
+    const out = simulateMatch(invalid);
+    expect(out.invalidReasons.invalid_action_type).toBeGreaterThan(0);
+    expect(out.invalidSamples.invalid_action_type).toMatch(/unknown action type/);
+  });
+
+  it('规则层：射程外普攻记 out_of_range', () => {
+    const out = simulateMatch(() => ({ type: 'attack' }));
+    expect(out.invalidReasons.out_of_range).toBeGreaterThan(0);
+    expect(out.invalidReasons.invalid_action_type).toBeUndefined();
+  });
+
+  it('批量汇总合并原因与样本', () => {
+    const out = simulateMatches(invalid, { count: 2 });
+    expect(out.invalidReasons.invalid_action_type).toBeGreaterThan(10);
+    expect(out.invalidSamples.invalid_action_type).toMatch(/unknown action type/);
+  });
+
+  it('对局两侧分别记录原因', () => {
+    const out = simulateDuel(invalid, invalid);
+    expect(out.a.invalidReasons.invalid_action_type).toBeGreaterThan(0);
+    expect(out.b.invalidReasons.invalid_action_type).toBeGreaterThan(0);
+  });
+
+  it('批量对局汇总两侧原因', () => {
+    const out = simulateMatchesBetween(invalid, invalid, { count: 1 });
+    expect(out.aInvalidReasons.invalid_action_type).toBeGreaterThan(0);
+    expect(out.bInvalidReasons.invalid_action_type).toBeGreaterThan(0);
+  });
+
+  it('合法策略不留原因残留', () => {
+    const out = simulateMatches(idle, { count: 1 });
+    expect(out.invalid).toBe(0);
+    expect(Object.keys(out.invalidReasons)).toHaveLength(0);
+  });
+});

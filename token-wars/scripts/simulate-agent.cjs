@@ -79,6 +79,15 @@ function findMap(id) {
   return hit;
 }
 
+/** 非法动作原因，按次数降序最多 5 条：`out_of_range ×120 · cooldown ×8` */
+function formatReasons(reasons = {}, samples = {}) {
+  return Object.entries(reasons)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([code, n]) => (samples[code] ? `${code} ×${n} (${samples[code]})` : `${code} ×${n}`))
+    .join(' · ');
+}
+
 function main() {
   let args;
   try {
@@ -121,6 +130,8 @@ function main() {
     console.log(`Result: A ${out.aWins}W / B ${out.bWins}W / ${out.draws}D  (${out.winRateA}% / ${out.winRateB}%)`);
     console.log(`Parity: A invalid ${out.aInvalid} / timeouts ${out.aTimeouts} / errors ${out.aErrors}`
       + ` · B invalid ${out.bInvalid} / timeouts ${out.bTimeouts} / errors ${out.bErrors}`);
+    if (out.aInvalid > 0) console.log(`  A why: ${formatReasons(out.aInvalidReasons)}`);
+    if (out.bInvalid > 0) console.log(`  B why: ${formatReasons(out.bInvalidReasons)}`);
     console.log(`Length: avg ${out.avgTicks} ticks · wall ${out.wallMs}ms`);
     return;
   }
@@ -141,6 +152,9 @@ function main() {
   console.log(`Result: ${out.wins}W / ${out.losses}L / ${out.draws}D  (${out.winRate}% win)`);
   console.log(`Length: avg ${out.avgTicks} ticks`);
   console.log(`Parity: invalid ${out.invalid} · timeouts ${out.timeouts} · errors ${out.errors}`);
+  if (out.invalid > 0) {
+    console.log(`  why:  ${formatReasons(out.invalidReasons, out.invalidSamples)}`);
+  }
   console.log(`Timing: decision avg ${out.avgDecisionMs}ms / max ${out.maxDecisionMs}ms · wall ${out.wallMs}ms`);
 }
 
