@@ -93,6 +93,17 @@
   #opponentEditor { min-height:180px; margin-top:10px; }
   .map-row { display:flex; gap:8px; align-items:center; margin-top:8px; font-size:11px; color:var(--muted); }
   .map-row select { flex:1; min-width:0; }
+  .ladder { margin-top:12px; border:1px solid #1b3a30; border-radius:6px; padding:10px 12px; }
+  .ladder-head { display:flex; gap:10px; flex-wrap:wrap; align-items:baseline; font-size:11px; color:var(--muted); line-height:1.7; }
+  .ladder-head b { color:var(--green); letter-spacing:1px; font-weight:normal; text-transform:uppercase; }
+  .ladder-tiers { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .ladder-status { margin-top:7px; font-size:11px; color:var(--blue); line-height:1.7; }
+  .ladder-status:empty { display:none; }
+  .ladder-chip { font:inherit; font-size:11px; padding:5px 9px; border-radius:999px;
+                 border:1px solid #1b3a30; background:#08120f; color:var(--muted); cursor:pointer; }
+  .ladder-chip.cleared { color:var(--green); border-color:#0f6; }
+  .ladder-chip.active { background:var(--green); color:#04120b; }
+  .ladder-chip[disabled] { opacity:.45; cursor:not-allowed; }
   #duelResult { min-height:16px; margin-top:8px; font-size:11px; color:var(--blue); line-height:1.7; }
   #duelAllResult { margin-top:8px; font-size:11px; color:var(--blue); line-height:1.7; }
   #duelAllResult .mapline { display:flex; justify-content:space-between; gap:10px; border-bottom:1px dashed #16222c; padding:2px 0; }
@@ -160,6 +171,14 @@
       <div class="map-row">
         <label for="mapSelect" data-i18n="mapLabel">Simulate / Duel map</label>
         <select id="mapSelect"></select>
+      </div>
+      <div class="ladder">
+        <div class="ladder-head">
+          <b data-i18n="ladderTitle">Gatekeeper ladder</b>
+          <span data-i18n="ladderHint">Beat a tier to unlock the next one — progress stays in this browser.</span>
+        </div>
+        <div id="ladderTiers" class="ladder-tiers"></div>
+        <div id="ladderStatus" class="ladder-status"></div>
       </div>
       <textarea id="editor" spellcheck="false" aria-label="agent code" data-i18n-aria="editorAria"></textarea>
       <div class="controls">

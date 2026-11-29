@@ -17,8 +17,11 @@ const { AIAgent } = require('../../server/models/AIAgent');
 const BuiltinBrain = require('../../server/game/BuiltinBrain');
 const { executeAgentAction } = require('../../server/game/agentActionRules');
 const { validateActionMessage } = require('../../server/game/BotProtocol');
-const { simulateMatches, simulateMatchesBetween, simulateDuel } = require('../../server/game/agentSimulator');
+const { simulateMatches, simulateMatchesBetween, simulateDuel, applySimRules } = require('../../server/game/agentSimulator');
 const { AI_MAPS } = require('../../shared/arenaMaps');
+const {
+  LADDER, LADDER_STORAGE_KEY, tierById, isTierUnlocked, nextTier,
+} = require('../../shared/gatekeeperLadder');
 const { renderAgentSource, renderPythonAgentSource } = require('../../shared/agentTemplate');
 const { encodePolicy, decodePolicy } = require('../../shared/policyLink');
 
@@ -140,6 +143,10 @@ const I18N = {
     yourPolicy: 'Your policy',
     presetAria: 'preset',
     mapLabel: 'Simulate / Duel map',
+    ladderTitle: 'Gatekeeper ladder',
+    ladderHint: 'Beat a tier to unlock the next one — progress stays in this browser.',
+    ladderLocked: 'Clear the previous tier first.',
+    ladderAllCleared: 'All five tiers cleared — try Simulate all 5 maps, then export your bot.',
     editorAria: 'agent code',
     run: 'Run (Ctrl+Enter)',
     stop: 'Stop',
@@ -247,6 +254,10 @@ const I18N = {
     yourPolicy: '你的策略',
     presetAria: '预设策略',
     mapLabel: '模拟 / 对战地图',
+    ladderTitle: '守门 AI 阶梯',
+    ladderHint: '击败一档才解锁下一档——进度只存在这台浏览器。',
+    ladderLocked: '先通过上一档。',
+    ladderAllCleared: '五档全部通过——试试「模拟五张地图」，再导出你的 bot。',
     editorAria: 'agent 代码',
     run: '运行 (Ctrl+Enter)',
     stop: '停止',
@@ -356,6 +367,8 @@ const FMT = {
     simBaseline: (o) => ` · balanced preset ${o.winRate}% win for reference`,
     invalidBreakdown: (list) => `\ninvalid reasons: ${list}`,
     invalidLive: (hint, n) => `Invalid action #${n}: ${hint}`,
+    ladderStart: (name) => `Ladder · ${name} — beat the gatekeeper to unlock the next tier.`,
+    ladderWin: (won, next) => `Cleared “${won}” — next up: ${next}.`,
     simAllHeader: (t) => `${t.matches} matches vs the gatekeeper (20 per map):`
       + ` ${t.wins}W / ${t.losses}L / ${t.draws}D`,
     simAllRow: (map, o) => ` · ${map}: ${o.wins}W / ${o.losses}L (${o.winRate}%)`,
@@ -403,6 +416,8 @@ const FMT = {
     simBaseline: (o) => ` · 参考：均衡预设胜率 ${o.winRate}%`,
     invalidBreakdown: (list) => `\n非法原因：${list}`,
     invalidLive: (hint, n) => `第 ${n} 次非法动作：${hint}`,
+    ladderStart: (name) => `阶梯 · ${name}——打赢守门 AI 解锁下一档。`,
+    ladderWin: (won, next) => `已通过「${won}」，下一档：${next}。`,
     simAllHeader: (t) => `${t.matches} 场对守门 AI（每图 20 场）：`
       + `${t.wins}胜 / ${t.losses}负 / ${t.draws}平`,
     simAllRow: (map, o) => ` · ${map}：${o.wins}胜 ${o.losses}负（${o.winRate}%）`,
@@ -594,6 +609,25 @@ let lastResult = null;
 let lastReasonKey = null;
 let trace = [];
 let liveInvalidReasons = {}; // 单场对局里的非法动作原因计数（展示用）
+let ladderTier = null; // 正在挑战的阶梯档位（null = 自由对局）
+let ladderCleared = loadLadderCleared();
+
+function tierName(tier) {
+  return lang === 'zh' ? tier.nameZh : tier.name;
+}
+
+function loadLadderCleared() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LADDER_STORAGE_KEY) || '[]');
+    return Array.isArray(raw) ? raw.filter((id) => tierById(id)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLadderCleared() {
+  try { localStorage.setItem(LADDER_STORAGE_KEY, JSON.stringify(ladderCleared)); } catch { /* 隐私模式忽略 */ }
+}
 
 /** 记一次非法动作并在错误行说明「为什么」 */
 function noteLiveInvalid(code) {
@@ -612,6 +646,65 @@ function freshAgents() {
   enemy = new AIAgent('sandbox-gatekeeper', [], 'Gatekeeper');
   enemy.x = MAP.spawnB.x;
   enemy.y = MAP.spawnB.y;
+  // 阶梯档位的手感来自这里：与「模拟」共用 applySimRules，规则不会两处走样
+  if (ladderTier) applySimRules(you, enemy, ladderTier.rules || {});
+}
+
+/** 当前档位的规则摘要：让玩家一眼看懂这档难在哪 */
+function ruleSummary(tier) {
+  const rules = (tier && tier.rules) || {};
+  const parts = [];
+  if (rules.hp) parts.push(lang === 'zh' ? `双方 ${rules.hp} 血` : `both ${rules.hp} HP`);
+  if (rules.youHp) parts.push(lang === 'zh' ? `你 ${rules.youHp} 血` : `you ${rules.youHp} HP`);
+  if (rules.enemyShield) parts.push(lang === 'zh' ? '守门 AI 自带护盾' : 'gatekeeper shield');
+  if (rules.enemyAtkMult) {
+    parts.push(lang === 'zh' ? `守门 AI 攻击 ×${rules.enemyAtkMult}` : `gatekeeper atk ×${rules.enemyAtkMult}`);
+  }
+  if (!parts.length) parts.push(lang === 'zh' ? '标准配置' : 'stock settings');
+  return parts.join(' · ');
+}
+
+/** 重绘五档按钮：已解锁可点，已通关打勾，当前档位高亮 */
+function renderLadder() {
+  if (!ui.ladderTiers) return;
+  ui.ladderTiers.innerHTML = '';
+  LADDER.forEach((tier, i) => {
+    const cleared = ladderCleared.includes(tier.id);
+    const unlocked = isTierUnlocked(i, ladderCleared);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ladder-chip';
+    btn.dataset.tier = tier.id;
+    btn.disabled = !unlocked;
+    if (cleared) btn.classList.add('cleared');
+    if (ladderTier && ladderTier.id === tier.id) btn.classList.add('active');
+    btn.textContent = `${cleared ? '✓' : i + 1} · ${tierName(tier)}`;
+    btn.title = (lang === 'zh' ? tier.hintZh : tier.hint) + (unlocked ? '' : ` — ${t('ladderLocked')}`);
+    btn.addEventListener('click', () => runLadderTier(tier.id));
+    ui.ladderTiers.appendChild(btn);
+  });
+  if (ui.ladderStatus) {
+    ui.ladderStatus.textContent = ladderTier
+      ? `${tierName(ladderTier)} · ${mapNameOf(MAP_LIST.find((m) => m.id === ladderTier.mapId) || MAP)} · ${ruleSummary(ladderTier)}`
+      : '';
+  }
+}
+
+/** 选择某一档并开打（未解锁则提示） */
+function runLadderTier(id) {
+  const tier = tierById(id);
+  if (!tier) return;
+  if (!isTierUnlocked(LADDER.indexOf(tier), ladderCleared)) {
+    ui.shareStatus.textContent = t('ladderLocked');
+    return;
+  }
+  const map = MAP_LIST.find((m) => m.id === tier.mapId) || MAP;
+  selectedMap = map;
+  if (ui.mapSelect) ui.mapSelect.value = map.id;
+  ladderTier = tier;
+  ui.shareStatus.textContent = f('ladderStart', tierName(tier));
+  renderLadder();
+  start();
 }
 
 function resetStats() {
@@ -702,6 +795,16 @@ function finish(result, reasonKey) {
   renderOutcome();
   renderTrace();
   updateHud();
+  if (result === 'win' && ladderTier) {
+    const won = ladderTier;
+    if (!ladderCleared.includes(won.id)) {
+      ladderCleared = ladderCleared.concat(won.id);
+      saveLadderCleared();
+    }
+    const nxt = nextTier(won.id);
+    ui.shareStatus.textContent = nxt ? f('ladderWin', tierName(won), tierName(nxt)) : t('ladderAllCleared');
+    renderLadder();
+  }
 }
 
 function renderTrace() {
@@ -733,6 +836,12 @@ function downloadTrace() {
     map: selectedMap.id,
     result: lastResult,
     reason: lastReasonKey,
+    // 复现一局需要知道双方上限与阶梯加成（例如「你 60 血」）
+    match: {
+      youMaxHp: you ? you.maxHp : null,
+      enemyMaxHp: enemy ? enemy.maxHp : null,
+      ladder: ladderTier ? { id: ladderTier.id, rules: ladderTier.rules } : null,
+    },
     policy: normalizePolicyCode(ui.editor.value),
     stats: { ...stats },
     invalidReasons: { ...liveInvalidReasons },
@@ -1695,6 +1804,7 @@ function applyLang(next) {
   renderTrace();
   renderAllMaps();
   renderDailyLabel();
+  renderLadder();
   if (ui.footerQuickstart) {
     ui.footerQuickstart.href = lang === 'zh' ? './quickstart.zh.html' : './quickstart.html';
   }
@@ -1727,6 +1837,8 @@ function boot() {
     llm: $('llm'),
     simResult: $('simResult'),
     shareStatus: $('shareStatus'),
+    ladderTiers: $('ladderTiers'),
+    ladderStatus: $('ladderStatus'),
     opponentEditor: $('opponentEditor'),
     duelRun: $('duelRun'),
     duelAll: $('duelAll'),
@@ -1782,6 +1894,8 @@ function boot() {
   });
   ui.mapSelect.addEventListener('change', () => {
     selectedMap = MAP_LIST.find((m) => m.id === ui.mapSelect.value) || MAP;
+    ladderTier = null;
+    renderLadder();
     lastDuel = null;
     lastDuelMeta = null;
     lastMulti = null;
@@ -1793,7 +1907,14 @@ function boot() {
     ui.simResult.textContent = '';
     ui.shareCard.hidden = true;
   });
-  ui.run.addEventListener('click', start);
+  ui.run.addEventListener('click', () => {
+    // 手动运行 = 自由对局，退出阶梯档位的加成
+    if (ladderTier) {
+      ladderTier = null;
+      renderLadder();
+    }
+    start();
+  });
   ui.stop.addEventListener('click', () => { stop(); ui.reason.textContent = t('reasonStopped'); });
   ui.share.addEventListener('click', copyShareLink);
   ui.download.addEventListener('click', downloadAgent);
@@ -1853,6 +1974,19 @@ function boot() {
   if (sharedMap && MAP_LIST.some((m) => m.id === sharedMap[1])) {
     ui.mapSelect.value = sharedMap[1];
     selectedMap = MAP_LIST.find((m) => m.id === sharedMap[1]);
+  }
+
+  // ?ladder=<tier>：直接把某一档发出去（已解锁才生效）
+  const sharedTier = new URLSearchParams(location.search).get('ladder');
+  if (sharedTier) {
+    const tier = tierById(sharedTier);
+    if (tier && isTierUnlocked(LADDER.indexOf(tier), ladderCleared)) {
+      selectedMap = MAP_LIST.find((m) => m.id === tier.mapId) || MAP;
+      ui.mapSelect.value = selectedMap.id;
+      ladderTier = tier;
+      ui.shareStatus.textContent = f('ladderStart', tierName(tier));
+      renderLadder();
+    }
   }
   draw();
   updateHud();

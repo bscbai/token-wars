@@ -150,7 +150,11 @@ prompt for ChatGPT/Claude — paste the generated `decide()` back and fight.
 and reports win rate, invalid actions, timeouts and decision time, so you can
 tune the policy before exporting — when an action is rejected it also says
 **why** (e.g. `out_of_range ×550`, `unknown action type: teleport`), which is
-the fastest way to fix LLM-written code. The CLI prints the same `why:` line. **Duel** takes a friend's share link, loads
+the fastest way to fix LLM-written code. The CLI prints the same `why:` line.
+A **Gatekeeper ladder** adds five escalating tiers (shielded AI, +25%/+50% attack,
+60–80 HP handicaps) on five different maps — beat a tier to unlock the next,
+progress stays in your browser, and `sandbox.html?ladder=blackout` links someone
+straight into a tier. **Duel** takes a friend's share link, loads
 their policy and plays 50 offline matches — no accounts, no server — then
 **Copy result** gives you a postable summary plus the duel link, and
 **Share duel card** exports both win rates as a 1200×630 PNG. **Watch one
@@ -293,7 +297,7 @@ connect /bot (botToken handshake)
   aiarena, economy-shop, …).
 - **Anti-cheat**: JWT handshake auth, per-category socket rate limiting,
   payload schema validation middleware.
-- **Tests**: 446 Vitest cases, including protocol parity tests and deterministic
+- **Tests**: 452 Vitest cases, including protocol parity tests and deterministic
   parity-audit tests — plus `npm run smoke`, a real-process check that boots the
   server, runs the sample bot and requires two completed matches, replay frames
   and a working share page (also part of CI).

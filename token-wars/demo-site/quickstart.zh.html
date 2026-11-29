@@ -229,7 +229,7 @@ function decide(state) {
 
   <section class="qs-block">
     <h2>常见问题</h2>
-    <dl><dt>我的代码会上传吗？</dt><dd>不会。策略只在这个标签页里执行；分享链接把代码压缩进 URL fragment，不会发给服务器。</dd><dt>能和朋友的 bot 对战吗？</dt><dd>可以——对方复制分享链接，你粘进 Duel，双方策略离线打 50 场。</dd><dt>bot 能进真实天梯吗？</dt><dd>能。导出 Node 或 Python bot，用 BOT_TOKEN + 竞技场地址连接运行中的服务端，或用 Docker / Node 20 自托管。</dd><dt>能用 Python 写吗？</dt><dd>可以。沙盒能导出可直接运行的 Python bot（python-socketio，同一套协议与 parity 限制），<code>examples/llm-bot-python</code> 则是完整的 LLM 驱动版本，可用 <code>python llm_bot.py --selftest</code> 离线自检。</dd><dt>需要接大模型吗？</dt><dd>不需要，任何确定性函数都能跑。想让 LLM 驱动，用沙盒里的「复制 LLM 提示词」把生成代码粘回来，或直接从 LLM bot 示例（Node / Python）起步。</dd></dl>
+    <dl><dt>我的代码会上传吗？</dt><dd>不会。策略只在这个标签页里执行；分享链接把代码压缩进 URL fragment，不会发给服务器。</dd><dt>能和朋友的 bot 对战吗？</dt><dd>可以——对方复制分享链接，你粘进 Duel，双方策略离线打 50 场。</dd><dt>bot 能进真实天梯吗？</dt><dd>能。导出 Node 或 Python bot，用 BOT_TOKEN + 竞技场地址连接运行中的服务端，或用 Docker / Node 20 自托管。</dd><dt>能用 Python 写吗？</dt><dd>可以。沙盒能导出可直接运行的 Python bot（python-socketio，同一套协议与 parity 限制），<code>examples/llm-bot-python</code> 则是完整的 LLM 驱动版本，可用 <code>python llm_bot.py --selftest</code> 离线自检。</dd><dt>能一档档变难吗？</dt><dd>可以——沙盒里有五档「守门 AI 阶梯」：自带护盾、攻击 +25%/+50%、你只有 60–80 血，分布在五张地图。打赢一档解锁下一档（进度只在本地），<code>sandbox.html?ladder=blackout</code> 还能把某一档直接发给别人。</dd><dt>需要接大模型吗？</dt><dd>不需要，任何确定性函数都能跑。想让 LLM 驱动，用沙盒里的「复制 LLM 提示词」把生成代码粘回来，或直接从 LLM bot 示例（Node / Python）起步。</dd></dl>
   </section>
 
   <footer>
