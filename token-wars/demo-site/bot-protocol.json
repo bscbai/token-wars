@@ -1,0 +1,104 @@
+{
+  "name": "Token Wars bot protocol",
+  "protocolVersion": 1,
+  "stateHz": 20,
+  "decisionDeadlineMs": 500,
+  "tokenBudgetDefault": 100000,
+  "match": {
+    "grid": "square, integer cell coordinates starting at 0",
+    "timeLimitSeconds": 120,
+    "losesWhen": {
+      "consecutiveTimeouts": 3,
+      "invalidActionsOver": 10
+    }
+  },
+  "state": {
+    "fields": [
+      "tick",
+      "timeLeftMs"
+    ],
+    "you": [
+      "x",
+      "y",
+      "hp",
+      "maxHp",
+      "shield",
+      "shieldActive",
+      "skills[{id,cooldownRemaining}]"
+    ],
+    "enemy": [
+      "x",
+      "y",
+      "hp",
+      "maxHp",
+      "visible"
+    ],
+    "map": [
+      "width",
+      "height",
+      "obstacles[[x,y]]"
+    ]
+  },
+  "actions": [
+    {
+      "type": "move",
+      "required": [
+        "x",
+        "y"
+      ],
+      "types": {
+        "x": "integer",
+        "y": "integer"
+      },
+      "note": "one orthogonal step, inside the map, not into an obstacle"
+    },
+    {
+      "type": "attack",
+      "required": [],
+      "types": {},
+      "note": "basic attack, Manhattan distance <= 2"
+    },
+    {
+      "type": "skill",
+      "required": [
+        "id"
+      ],
+      "types": {
+        "id": "string"
+      },
+      "note": "id must be one of the skill ids listed below and off cooldown"
+    },
+    {
+      "type": "shield",
+      "required": [],
+      "types": {},
+      "note": "raises a shield, only when it is not already active"
+    },
+    {
+      "type": "idle",
+      "required": [],
+      "types": {},
+      "note": "do nothing this tick"
+    }
+  ],
+  "skills": [
+    "basic_attack",
+    "dodge_roll",
+    "shield",
+    "token_burst"
+  ],
+  "policySignature": "function decide(state) { return action }",
+  "links": {
+    "sandbox": "https://bscbai.github.io/token-wars/sandbox.html",
+    "play": "https://bscbai.github.io/token-wars/play.html",
+    "quickstart": "https://bscbai.github.io/token-wars/quickstart.html",
+    "strategyLab": "https://bscbai.github.io/token-wars/strategies.html",
+    "llms": "https://bscbai.github.io/token-wars/llms.txt",
+    "protocolDoc": "https://github.com/bscbai/token-wars/blob/main/token-wars/docs/bot-protocol.en.md",
+    "examples": "https://github.com/bscbai/token-wars/tree/main/token-wars/examples"
+  },
+  "shareLinks": {
+    "policy": "https://bscbai.github.io/token-wars/sandbox.html#code=<compressed policy>",
+    "opponent": "https://bscbai.github.io/token-wars/sandbox.html#vs=<compressed policy>"
+  }
+}

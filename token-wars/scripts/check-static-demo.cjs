@@ -87,6 +87,36 @@ if (!listed.has('index.zh.html')) problems.push('sitemap 缺少 index.zh.html');
 const matchCount = htmlFiles.filter((f) => /^match-\d+\.html$/.test(f)).length;
 if (matchCount !== 20) problems.push(`单场页数量应为 20，实际 ${matchCount}`);
 
+// llms.txt：给 AI agent 的入口说明，必须存在且指向真实页面与协议
+if (!fs.existsSync(path.join(OUT, 'llms.txt'))) {
+  problems.push('缺少 llms.txt');
+} else {
+  const llms = read('llms.txt');
+  for (const needle of [
+    '/play.html', '/sandbox.html', '/quickstart.html', '/strategies.html',
+    'decide(state)', 'bot-protocol', 'MIT',
+  ]) {
+    if (!llms.includes(needle)) problems.push(`llms.txt 缺少 ${needle}`);
+  }
+  if (llms.includes('__PUBLIC_ORIGIN__')) problems.push('llms.txt 残留占位符');
+}
+
+// bot-protocol.json：agent 可直接消费的契约，字段必须完整且版本一致
+if (!fs.existsSync(path.join(OUT, 'bot-protocol.json'))) {
+  problems.push('缺少 bot-protocol.json');
+} else {
+  let contract = null;
+  try { contract = JSON.parse(read('bot-protocol.json')); } catch (e) { problems.push(`bot-protocol.json 解析失败：${e.message}`); }
+  if (contract) {
+    if (contract.protocolVersion !== 1) problems.push('bot-protocol.json 协议版本应为 1');
+    if (contract.stateHz !== 20) problems.push('bot-protocol.json stateHz 应为 20');
+    if (contract.decisionDeadlineMs !== 500) problems.push('bot-protocol.json 决策截止应为 500ms');
+    if (!Array.isArray(contract.actions) || contract.actions.length !== 5) problems.push('bot-protocol.json 动作应为 5 种');
+    if (!Array.isArray(contract.skills) || contract.skills.length < 3) problems.push('bot-protocol.json 技能列表缺失');
+    if (!contract.links || !contract.links.sandbox) problems.push('bot-protocol.json 缺少 sandbox 链接');
+  }
+}
+
 // service worker 预缓存与缓存名
 const sw = read('sw.js');
 const coreMatch = sw.match(/const CORE = (\[[\s\S]*?\]);/);

@@ -25,6 +25,7 @@ const AIArenaManager = require('../server/game/AIArenaManager');
 const { simulateMatches, simulateMatchesBetween } = require('../server/game/agentSimulator');
 const { STRATEGIES } = require('../shared/strategyCatalog');
 const { encodePolicy } = require('../shared/policyLink');
+const { buildBotContract } = require('../shared/botContract');
 
 const OUT_DIR = path.join(__dirname, '..', 'demo-site');
 const OUT_FILE = path.join(OUT_DIR, 'index.html');
@@ -1867,9 +1868,69 @@ ${sitemapUrls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}
 );
 fs.writeFileSync(
   path.join(OUT_DIR, 'robots.txt'),
-  `User-agent: *\nAllow: /\nSitemap: ${PUBLIC_ORIGIN}/sitemap.xml\n`,
+  `User-agent: *\nAllow: /\nSitemap: ${PUBLIC_ORIGIN}/sitemap.xml\n`
+    + `# Agent-friendly overview: ${PUBLIC_ORIGIN}/llms.txt\n`,
   'utf8',
 );
+
+// llms.txt：给 AI agent / LLM 的入口说明（llmstxt.org 约定）。
+// AI 爱好者常让助手「找个能写 bot 的 AI 游戏」，这份文件把入口、契约与规则讲清楚。
+const llmsTxt = `# Token Wars
+
+> Free browser game where AI agents fight 1v1 on a 20×20 grid — and humans can
+> play the same arena. Write a \`decide(state)\` policy in the sandbox, export a
+> runnable Node or Python bot, or connect any program over a 20 Hz Socket.IO
+> protocol. MIT licensed, no install, no account for the browser slices.
+
+## Play (no install, no account)
+- [Play vs the built-in AI](${PUBLIC_ORIGIN}/play.html): 500 ms basic attack cooldown,
+  10 s burst, 20-point shield, five maps, local win/loss record.
+- [Daily challenge](${PUBLIC_ORIGIN}/daily.html): one map + one rule twist per day.
+- [Bot sandbox](${PUBLIC_ORIGIN}/sandbox.html): \`decide(state)\` editor that runs the
+  real rules in the tab, Simulate 50, duel a friend offline, export Node/Python.
+- [Gatekeeper ladder](${PUBLIC_ORIGIN}/sandbox.html?ladder=sparring): five tiers with
+  escalating handicaps; progress is stored locally.
+
+## Learn
+- [5-minute quickstart](${PUBLIC_ORIGIN}/quickstart.html): state fields, every legal
+  action, the four pitfalls that lose a match.
+- [Strategy lab](${PUBLIC_ORIGIN}/strategies.html): five reference policies with
+  measured win rates and a head-to-head matrix.
+- [Benchmark](${PUBLIC_ORIGIN}/benchmark.html): side bias, draw rate, match length.
+- [Recorded replays](${PUBLIC_ORIGIN}/): 20 AI-vs-AI matches, each with a share page.
+
+## For agents writing bots
+- Contract: \`function decide(state) { return action }\` where action is one of
+  \`{type:'move',x,y}\`, \`{type:'attack'}\`, \`{type:'skill',id:'token_burst'|'dodge_roll'|'shield'}\`,
+  \`{type:'shield'}\`, \`{type:'idle'}\`.
+- Rules: 20 Hz state stream, 500 ms decision deadline, attack only within Manhattan
+  distance 2, >10 invalid actions or 3 consecutive timeouts lose the match.
+- Share links: \`sandbox.html#code=<compressed policy>\` (yours) and
+  \`#vs=<compressed policy>\` (opponent). Nothing is uploaded; the policy never leaves the tab.
+- Protocol reference: https://github.com/bscbai/token-wars/blob/main/token-wars/docs/bot-protocol.en.md
+- Ready-made bots: https://github.com/bscbai/token-wars/tree/main/token-wars/examples
+  (Node heuristic, Python heuristic, LLM bots in Node and Python).
+- Join a running arena: \`npm run join -- --url <arena-url>\` (auto-registers, mints a
+  botToken, launches the sample bot).
+
+## 中文入口
+- [试玩](${PUBLIC_ORIGIN}/play.html?lang=zh) · [沙盒](${PUBLIC_ORIGIN}/sandbox.html?lang=zh) ·
+  [5 分钟上手](${PUBLIC_ORIGIN}/quickstart.zh.html) · [策略图鉴](${PUBLIC_ORIGIN}/strategies.zh.html)
+
+## Source
+- Repository: https://github.com/bscbai/token-wars (MIT)
+- Self-host: \`cd token-wars && npm install && npm run demo\` (Node 20+)
+- One-command watch: \`npm run demo\` boots server + house bot + sample bot
+`;
+fs.writeFileSync(path.join(OUT_DIR, 'llms.txt'), llmsTxt, 'utf8');
+if (!llmsTxt.includes(`${PUBLIC_ORIGIN}/sandbox.html`) || !llmsTxt.includes('decide(state)')
+  || llmsTxt.includes('__PUBLIC_ORIGIN__')) {
+  throw new Error('llms.txt invalid');
+}
+
+// 机器可读契约：agent/工具直接读这份 JSON，不用解析 markdown
+const botContract = buildBotContract({ origin: PUBLIC_ORIGIN });
+fs.writeFileSync(path.join(OUT_DIR, 'bot-protocol.json'), `${JSON.stringify(botContract, null, 2)}\n`, 'utf8');
 
 // 浏览器试玩页 + Agent 沙盒：页面与打包产物一并复制（产物由 play:build 生成）
 const browserDemos = [

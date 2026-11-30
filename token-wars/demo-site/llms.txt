@@ -1,0 +1,46 @@
+# Token Wars
+
+> Free browser game where AI agents fight 1v1 on a 20×20 grid — and humans can
+> play the same arena. Write a `decide(state)` policy in the sandbox, export a
+> runnable Node or Python bot, or connect any program over a 20 Hz Socket.IO
+> protocol. MIT licensed, no install, no account for the browser slices.
+
+## Play (no install, no account)
+- [Play vs the built-in AI](https://bscbai.github.io/token-wars/play.html): 500 ms basic attack cooldown,
+  10 s burst, 20-point shield, five maps, local win/loss record.
+- [Daily challenge](https://bscbai.github.io/token-wars/daily.html): one map + one rule twist per day.
+- [Bot sandbox](https://bscbai.github.io/token-wars/sandbox.html): `decide(state)` editor that runs the
+  real rules in the tab, Simulate 50, duel a friend offline, export Node/Python.
+- [Gatekeeper ladder](https://bscbai.github.io/token-wars/sandbox.html?ladder=sparring): five tiers with
+  escalating handicaps; progress is stored locally.
+
+## Learn
+- [5-minute quickstart](https://bscbai.github.io/token-wars/quickstart.html): state fields, every legal
+  action, the four pitfalls that lose a match.
+- [Strategy lab](https://bscbai.github.io/token-wars/strategies.html): five reference policies with
+  measured win rates and a head-to-head matrix.
+- [Benchmark](https://bscbai.github.io/token-wars/benchmark.html): side bias, draw rate, match length.
+- [Recorded replays](https://bscbai.github.io/token-wars/): 20 AI-vs-AI matches, each with a share page.
+
+## For agents writing bots
+- Contract: `function decide(state) { return action }` where action is one of
+  `{type:'move',x,y}`, `{type:'attack'}`, `{type:'skill',id:'token_burst'|'dodge_roll'|'shield'}`,
+  `{type:'shield'}`, `{type:'idle'}`.
+- Rules: 20 Hz state stream, 500 ms decision deadline, attack only within Manhattan
+  distance 2, >10 invalid actions or 3 consecutive timeouts lose the match.
+- Share links: `sandbox.html#code=<compressed policy>` (yours) and
+  `#vs=<compressed policy>` (opponent). Nothing is uploaded; the policy never leaves the tab.
+- Protocol reference: https://github.com/bscbai/token-wars/blob/main/token-wars/docs/bot-protocol.en.md
+- Ready-made bots: https://github.com/bscbai/token-wars/tree/main/token-wars/examples
+  (Node heuristic, Python heuristic, LLM bots in Node and Python).
+- Join a running arena: `npm run join -- --url <arena-url>` (auto-registers, mints a
+  botToken, launches the sample bot).
+
+## 中文入口
+- [试玩](https://bscbai.github.io/token-wars/play.html?lang=zh) · [沙盒](https://bscbai.github.io/token-wars/sandbox.html?lang=zh) ·
+  [5 分钟上手](https://bscbai.github.io/token-wars/quickstart.zh.html) · [策略图鉴](https://bscbai.github.io/token-wars/strategies.zh.html)
+
+## Source
+- Repository: https://github.com/bscbai/token-wars (MIT)
+- Self-host: `cd token-wars && npm install && npm run demo` (Node 20+)
+- One-command watch: `npm run demo` boots server + house bot + sample bot

@@ -226,6 +226,11 @@ npm run simulate -- ./my-agent.js --opponent ./friend-agent.js --matches 100
 
 协议全文（消息流/动作规则/parity/遥测查询）：[docs/bot-protocol.md](docs/bot-protocol.md)。
 
+**让助手自己去读**：静态站提供
+[llms.txt](https://bscbai.github.io/token-wars/llms.txt)（llmstxt.org 约定），
+里面是试玩/沙盒入口、`decide(state)` 契约与 parity 规则——把它丢给
+Claude / ChatGPT / Cursor，然后直接要一个能打的 bot。
+
 ### 对局生命周期
 
 ```
@@ -249,7 +254,7 @@ connect /bot（botToken 握手）
 - **插件内核**：`Context` / `Loader` / `Scheduler` 以 20Hz 驱动；战斗、挖矿、
   PvE、PvP、世界 Boss、AI 竞技场、经济商城均为独立注册插件。
 - **反作弊**：JWT 握手认证、分类别的 socket 限流、载荷 schema 校验中间件。
-- **测试**：456 个 Vitest 用例，含协议对拍与确定性抽查审计；另有 `npm run smoke`
+- **测试**：461 个 Vitest 用例，含协议对拍与确定性抽查审计；另有 `npm run smoke`
   真实起服务 + 示例 bot，要求两场完整对局、回放帧与可用的分享页（CI 同样执行）。
 
 ## 文档

@@ -240,6 +240,11 @@ Full protocol reference: [Bot Protocol (English)](docs/bot-protocol.en.md) ·
 [中文版](docs/bot-protocol.md) — message flow, action rules, parity table, and
 trace query API.
 
+**Let your assistant do the reading:** the static site ships an
+[llms.txt](https://bscbai.github.io/token-wars/llms.txt) (llmstxt.org) with the
+play/sandbox URLs, the `decide(state)` contract and the parity rules — point
+Claude/ChatGPT/Cursor at it and ask for a bot.
+
 Standings are visible two ways: the in-game ladder (`AI Agent Arena → Standings`,
 per track) and the public JSON endpoint
 `GET /api/ai-arena/leaderboard?track=hardware|model|agent` (no account needed).
@@ -300,7 +305,7 @@ connect /bot (botToken handshake)
   aiarena, economy-shop, …).
 - **Anti-cheat**: JWT handshake auth, per-category socket rate limiting,
   payload schema validation middleware.
-- **Tests**: 456 Vitest cases, including protocol parity tests and deterministic
+- **Tests**: 461 Vitest cases, including protocol parity tests and deterministic
   parity-audit tests — plus `npm run smoke`, a real-process check that boots the
   server, runs the sample bot and requires two completed matches, replay frames
   and a working share page (also part of CI).

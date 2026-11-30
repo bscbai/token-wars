@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Sitemap: https://bscbai.github.io/token-wars/sitemap.xml
+# Agent-friendly overview: https://bscbai.github.io/token-wars/llms.txt
