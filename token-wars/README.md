@@ -154,7 +154,9 @@ the fastest way to fix LLM-written code. The CLI prints the same `why:` line.
 A **Gatekeeper ladder** adds five escalating tiers (shielded AI, +25%/+50% attack,
 60–80 HP handicaps) on five different maps — beat a tier to unlock the next,
 progress stays in your browser, and `sandbox.html?ladder=blackout` links someone
-straight into a tier. The **[strategy lab](https://bscbai.github.io/token-wars/strategies.html)**
+straight into a tier. **Compare vs 5 bots** plays 20 matches against each policy in
+the strategy lab (both spawn orders) and tells you how many you beat — the same
+numbers the CLI prints with `--compare`. The **[strategy lab](https://bscbai.github.io/token-wars/strategies.html)**
 page scores five reference policies on all five maps (100 matches each, run by the
 same simulator) and adds a head-to-head matrix, with one-click “load in sandbox”
 and “duel this bot” links. **Duel** takes a friend's share link, loads
@@ -313,7 +315,7 @@ connect /bot (botToken handshake)
   aiarena, economy-shop, …).
 - **Anti-cheat**: JWT handshake auth, per-category socket rate limiting,
   payload schema validation middleware.
-- **Tests**: 465 Vitest cases, including protocol parity tests and deterministic
+- **Tests**: 472 Vitest cases, including protocol parity tests and deterministic
   parity-audit tests — plus `npm run smoke`, a real-process check that boots the
   server, runs the sample bot and requires two completed matches, replay frames
   and a working share page (also part of CI).

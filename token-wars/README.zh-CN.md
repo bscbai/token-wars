@@ -130,6 +130,8 @@ Node 或 **Python** bot（Python 版内置一份可直接开打的默认策略�
 这是修 LLM 生成代码最快的一步，CLI 也会打印同一行 `why:`；**守门 AI 阶梯**
 提供五档递增难度（自带护盾、攻击 +25%/+50%、你只剩 60–80 血）分布在五张地图上，
 打赢一档解锁下一档，进度存在浏览器里，`sandbox.html?ladder=blackout` 可直接把某档发给别人；
+**对比五个参考 bot** 会和策略图鉴里的每个策略各打 20 场（正反两种出生点），
+告诉你赢过几个——CLI 的 `--compare` 打印同一份数据；
 **[策略图鉴](https://bscbai.github.io/token-wars/strategies.zh.html)** 则用同一套模拟器
 给五个参考策略在五张地图各跑 20 场（每个 100 场），再给出两两对战的胜负矩阵，
 每个策略都能一键「载入沙盒」或「和它对战」；
@@ -261,7 +263,7 @@ connect /bot（botToken 握手）
 - **插件内核**：`Context` / `Loader` / `Scheduler` 以 20Hz 驱动；战斗、挖矿、
   PvE、PvP、世界 Boss、AI 竞技场、经济商城均为独立注册插件。
 - **反作弊**：JWT 握手认证、分类别的 socket 限流、载荷 schema 校验中间件。
-- **测试**：465 个 Vitest 用例，含协议对拍与确定性抽查审计；另有 `npm run smoke`
+- **测试**：472 个 Vitest 用例，含协议对拍与确定性抽查审计；另有 `npm run smoke`
   真实起服务 + 示例 bot，要求两场完整对局、回放帧与可用的分享页（CI 同样执行）。
 
 ## 文档

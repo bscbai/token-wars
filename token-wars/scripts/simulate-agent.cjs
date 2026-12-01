@@ -23,6 +23,8 @@ const {
 } = require('../server/game/agentSimulator');
 const { AI_MAPS } = require('../shared/arenaMaps');
 const { buildBadge } = require('../shared/botBadge');
+const { combinePair, summarizeCompare } = require('../shared/botCompare');
+const { STRATEGIES } = require('../shared/strategyCatalog');
 
 function usage() {
   console.log(`Usage: node scripts/simulate-agent.cjs <policy.js> [options]
@@ -33,6 +35,7 @@ Options:
   --map <id>         ${Object.keys(AI_MAPS).map((k) => AI_MAPS[k].id).join(' | ')}
   --deadline <ms>    per-decision deadline (default 500)
   --badge            print a README badge (shields.io) with this win rate
+  --compare          play the 5 reference bots (20 matches each) and rank yourself
   --json             print the raw summary as JSON
 
 The policy files must export decide(state[, map]) — e.g. examples/sample-bot-node/decide.js`);
@@ -40,12 +43,13 @@ The policy files must export decide(state[, map]) — e.g. examples/sample-bot-n
 
 function parseArgs(argv) {
   const args = {
-    file: null, opponent: null, matches: 50, map: null, deadline: null, json: false, badge: false,
+    file: null, opponent: null, matches: 50, map: null, deadline: null, json: false, badge: false, compare: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') args.json = true;
     else if (a === '--badge') args.badge = true;
+    else if (a === '--compare') args.compare = true;
     else if (a === '--matches') args.matches = parseInt(argv[++i], 10);
     else if (a === '--map') args.map = argv[++i];
     else if (a === '--deadline') args.deadline = parseInt(argv[++i], 10);
@@ -58,6 +62,7 @@ function parseArgs(argv) {
   if (args.deadline !== null && (!Number.isFinite(args.deadline) || args.deadline < 1)) {
     throw new Error('--deadline must be a positive integer');
   }
+  if (args.compare && args.opponent) throw new Error('--compare and --opponent cannot be combined');
   return args;
 }
 
@@ -74,6 +79,13 @@ function loadPolicy(file) {
       || (mod && typeof mod.default === 'function' ? mod.default : null);
   if (!fn) throw new Error('Policy file must export a decide(state[, map]) function');
   // 示例策略的签名是 decide(state, map)；把 state.map 作为第二参传入对两者都安全
+  return (state) => fn(state, state.map);
+}
+
+/** 把策略图鉴里的内联代码编译成 decide(state)，签名与示例策略一致 */
+function loadPolicyFromCode(code) {
+  const fn = new Function(`${code}\n;return decide;`)();
+  if (typeof fn !== 'function') throw new Error('strategy code did not define decide()');
   return (state) => fn(state, state.map);
 }
 
@@ -117,6 +129,33 @@ function main() {
   } catch (err) {
     console.error(err.message);
     process.exit(1);
+  }
+
+  // --compare：和策略图鉴里的五个参考策略各打 20 场（正反各 10 场）
+  if (args.compare) {
+    const rows = STRATEGIES.map((s) => {
+      const theirs = loadPolicyFromCode(s.code);
+      const fwd = simulateMatchesBetween(policy, theirs, { count: 10, map });
+      const rev = simulateMatchesBetween(theirs, policy, { count: 10, map });
+      return { id: s.id, name: s.name, ...combinePair(fwd, rev) };
+    });
+    const summary = summarizeCompare(rows);
+    const hardest = rows.find((r) => r.id === summary.hardestId);
+    if (args.json) {
+      console.log(JSON.stringify({
+        file: args.file, map: map.id, compare: { rows, summary, hardest: hardest || null },
+      }, null, 2));
+      return;
+    }
+    console.log(`Agent:  ${args.file}`);
+    console.log(`Map:    ${map.name} (${map.id}) · vs 5 reference bots (20 matches each)`);
+    for (const r of rows) {
+      const record = `${r.aWins}W-${r.bWins}L-${r.draws}D`;
+      console.log(`  ${r.name.padEnd(12)} ${String(r.rate).padStart(3)}%  (${record})`);
+    }
+    console.log(`Summary: beat ${summary.beaten}/${summary.total} reference bots`
+      + `${hardest ? ` · hardest: ${hardest.name}` : ''}`);
+    return;
   }
 
   if (opponent) {

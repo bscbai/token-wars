@@ -24,6 +24,7 @@ const {
 } = require('../../shared/gatekeeperLadder');
 const { STRATEGIES, BALANCED, TURTLE } = require('../../shared/strategyCatalog');
 const { buildBadge } = require('../../shared/botBadge');
+const { combinePair, summarizeCompare } = require('../../shared/botCompare');
 const { renderAgentSource, renderPythonAgentSource } = require('../../shared/agentTemplate');
 const { encodePolicy, decodePolicy } = require('../../shared/policyLink');
 
@@ -89,6 +90,8 @@ const I18N = {
     copyBadge: 'Copy badge',
     badgeCopied: 'Badge markdown copied — paste it into your README.',
     copyBadgePrompt: 'Copy this badge markdown',
+    compare: 'Compare vs 5 bots',
+    comparing: 'Playing 100 matches against the five reference bots…',
     shareDuelImage: 'Share duel card',
     duelCardTitle: 'BOT DUEL',
     duelWin: 'YOU WIN THE DUEL',
@@ -205,6 +208,8 @@ const I18N = {
     copyBadge: '复制徽章',
     badgeCopied: '徽章 Markdown 已复制——粘进你的 README 即可。',
     copyBadgePrompt: '复制此徽章 Markdown',
+    compare: '对比五个参考 bot',
+    comparing: '正在和五个参考 bot 各打 20 场…',
     shareDuelImage: '生成对战图',
     duelCardTitle: 'BOT 对战',
     duelWin: '你赢下对战',
@@ -307,6 +312,10 @@ const FMT = {
     invalidLive: (hint, n) => `Invalid action #${n}: ${hint}`,
     ladderStart: (name) => `Ladder · ${name} — beat the gatekeeper to unlock the next tier.`,
     ladderWin: (won, next) => `Cleared “${won}” — next up: ${next}.`,
+    compareHeader: (map) => `Your policy vs the 5 reference bots (20 matches each · ${map}):`,
+    compareRow: (name, rate, wins, losses, draws) => ` · ${name}: ${rate}% (${wins}W-${losses}L${draws ? `-${draws}D` : ''})`,
+    compareSummary: (beaten, total, hardest) => `Beat ${beaten}/${total} reference bots${hardest ? ` · hardest: ${hardest}` : ''}.`,
+    compareFailed: (m) => `Compare failed: ${m}`,
     simAllHeader: (t) => `${t.matches} matches vs the gatekeeper (20 per map):`
       + ` ${t.wins}W / ${t.losses}L / ${t.draws}D`,
     simAllRow: (map, o) => ` · ${map}: ${o.wins}W / ${o.losses}L (${o.winRate}%)`,
@@ -356,6 +365,10 @@ const FMT = {
     invalidLive: (hint, n) => `第 ${n} 次非法动作：${hint}`,
     ladderStart: (name) => `阶梯 · ${name}——打赢守门 AI 解锁下一档。`,
     ladderWin: (won, next) => `已通过「${won}」，下一档：${next}。`,
+    compareHeader: (map) => `你的策略 vs 五个参考 bot（每组 20 场 · ${map}）：`,
+    compareRow: (name, rate, wins, losses, draws) => ` · ${name}：${rate}%（${wins}胜 ${losses}负${draws ? ` ${draws}平` : ''}）`,
+    compareSummary: (beaten, total, hardest) => `赢过 ${beaten}/${total} 个参考 bot${hardest ? ` · 最难打：${hardest}` : ''}。`,
+    compareFailed: (m) => `对比失败：${m}`,
     simAllHeader: (t) => `${t.matches} 场对守门 AI（每图 20 场）：`
       + `${t.wins}胜 / ${t.losses}负 / ${t.draws}平`,
     simAllRow: (map, o) => ` · ${map}：${o.wins}胜 ${o.losses}负（${o.winRate}%）`,
@@ -929,6 +942,42 @@ async function copyBadge() {
   } catch {
     window.prompt(t('copyBadgePrompt'), badge.markdown);
   }
+}
+
+// 和策略图鉴里的五个参考策略各打 20 场（正反各 10 场），给出「赢过几个」
+function runCompare() {
+  let mine;
+  try {
+    mine = compilePolicy();
+  } catch (err) {
+    ui.error.textContent = f('compileError', err.message);
+    return;
+  }
+  stop();
+  ui.error.textContent = '';
+  ui.compare.disabled = true;
+  ui.compareResult.textContent = t('comparing');
+  const map = selectedMap;
+  setTimeout(() => {
+    try {
+      const rows = STRATEGIES.map((s) => {
+        const theirs = compilePolicy(s.code);
+        const fwd = simulateMatchesBetween(mine, theirs, { count: 10, map });
+        const rev = simulateMatchesBetween(theirs, mine, { count: 10, map });
+        return { id: s.id, name: lang === 'zh' ? s.nameZh : s.name, ...combinePair(fwd, rev) };
+      });
+      const summary = summarizeCompare(rows);
+      const hardest = rows.find((r) => r.id === summary.hardestId);
+      ui.compareResult.textContent = f('compareHeader', mapNameOf(map)) + '\n'
+        + rows.map((r) => f('compareRow', r.name, r.rate, r.aWins, r.bWins, r.draws)).join('\n') + '\n'
+        + f('compareSummary', summary.beaten, summary.total, hardest ? hardest.name : '');
+    } catch (err) {
+      ui.error.textContent = f('compareFailed', err.message);
+      ui.compareResult.textContent = '';
+    } finally {
+      ui.compare.disabled = false;
+    }
+  }, 30);
 }
 
 async function copyShareLink() {
@@ -1795,6 +1844,8 @@ function boot() {
     dailyRun: $('dailyRun'),
     shareCard: $('shareCard'),
     badge: $('badge'),
+    compare: $('compare'),
+    compareResult: $('compareResult'),
     llm: $('llm'),
     simResult: $('simResult'),
     shareStatus: $('shareStatus'),
@@ -1869,6 +1920,7 @@ function boot() {
     ui.simResult.textContent = '';
     ui.shareCard.hidden = true;
     ui.badge.disabled = true;
+    ui.compareResult.textContent = '';
   });
   ui.run.addEventListener('click', () => {
     // 手动运行 = 自由对局，退出阶梯档位的加成
@@ -1887,6 +1939,7 @@ function boot() {
   ui.dailyRun.addEventListener('click', runDaily);
   ui.shareCard.addEventListener('click', shareBenchCard);
   ui.badge.addEventListener('click', copyBadge);
+  ui.compare.addEventListener('click', runCompare);
   ui.llm.addEventListener('click', copyLlmPrompt);
   ui.duelRun.addEventListener('click', runDuel);
   ui.duelAll.addEventListener('click', runDuelAll);

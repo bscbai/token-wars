@@ -105,7 +105,7 @@
   .ladder-chip.active { background:var(--green); color:#04120b; }
   .ladder-chip[disabled] { opacity:.45; cursor:not-allowed; }
   #duelResult { min-height:16px; margin-top:8px; font-size:11px; color:var(--blue); line-height:1.7; }
-  #duelAllResult { margin-top:8px; font-size:11px; color:var(--blue); line-height:1.7; }
+  #compareResult { margin-top:8px; font-size:11px; color:var(--blue); line-height:1.8; white-space:pre-line; }  #duelAllResult { margin-top:8px; font-size:11px; color:var(--blue); line-height:1.7; }
   #duelAllResult .mapline { display:flex; justify-content:space-between; gap:10px; border-bottom:1px dashed #16222c; padding:2px 0; }
   #duelAllResult .mapline span:first-child { color:var(--muted); }
   #duelAllResult .mapline.total { color:var(--green); border-bottom:0; margin-top:2px; }
@@ -211,10 +211,12 @@
         <button id="dailyRun" type="button" data-i18n="dailyRun">Daily challenge</button>
         <button id="shareCard" type="button" data-i18n="shareImage" hidden>Share image</button>
         <button id="badge" type="button" data-i18n="copyBadge" disabled>Copy badge</button>
+        <button id="compare" type="button" data-i18n="compare">Compare vs 5 bots</button>
         <button id="llm" type="button" data-i18n="llmPrompt">Copy LLM prompt</button>
       </div>
       <div id="shareStatus"></div>
       <div id="simResult"></div>
+      <div id="compareResult"></div>
       <div id="error"></div>
       <div class="api" data-i18n-html="api">
         <b>state</b>: <code>{ tick, timeLeftMs, you:{ x,y,hp,maxHp,shield,shieldActive,skills[{id,cooldownRemaining}] }, enemy:{ x,y,hp,maxHp,visible }, map:{ width,height,obstacles } }</code><br>

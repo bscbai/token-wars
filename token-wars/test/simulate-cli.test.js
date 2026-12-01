@@ -72,4 +72,38 @@ describe('simulate CLI', () => {
     }
     expect(code).toBe(2);
   }, 30000);
+
+  it('--compare 与五个参考策略各打 20 场并给出排名摘要', () => {
+    const out = JSON.parse(run([SAMPLE, '--compare', '--json']));
+    expect(out.map).toBe('data_mine');
+    expect(out.compare.rows).toHaveLength(5);
+    for (const row of out.compare.rows) {
+      expect(row.aWins + row.bWins + row.draws).toBe(20);
+      expect(row.rate).toBeGreaterThanOrEqual(0);
+      expect(row.rate).toBeLessThanOrEqual(100);
+    }
+    expect(out.compare.summary.total).toBe(5);
+    expect(out.compare.summary.beaten).toBeLessThanOrEqual(5);
+    expect(out.compare.hardest.name).toBeTruthy();
+  }, 120000);
+
+  it('--compare 文本模式打印逐行胜率与 Summary', () => {
+    const text = run([SAMPLE, '--compare', '--matches', '5']);
+    expect(text).toMatch(/vs 5 reference bots/);
+    expect(text).toMatch(/Balanced\s+\d+%/);
+    expect(text).toMatch(/Summary: beat \d\/5/);
+  }, 120000);
+
+  it('--compare 与 --opponent 同时使用会被拒绝', () => {
+    let code = 0;
+    let stderr = '';
+    try {
+      run([SAMPLE, '--compare', '--opponent', SAMPLE]);
+    } catch (err) {
+      code = err.status;
+      stderr = String(err.stderr || '');
+    }
+    expect(code).toBe(2);
+    expect(stderr).toMatch(/cannot be combined/);
+  }, 30000);
 });
