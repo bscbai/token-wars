@@ -236,6 +236,14 @@ npm run simulate -- examples/sample-bot-node/decide.js --matches 50
 npm run simulate -- ./my-agent.js --opponent ./friend-agent.js --matches 100
 ```
 
+**Show your score:** `npm run simulate -- ./my-agent.js --badge` prints a
+shields.io badge with the measured win rate, ready for your own README — or press
+**Copy badge** in the sandbox right after Simulate 50:
+
+```markdown
+[![Token Wars](https://img.shields.io/badge/Token_Wars-78%25_vs_gatekeeper-00ff88)](https://bscbai.github.io/token-wars/sandbox.html)
+```
+
 Full protocol reference: [Bot Protocol (English)](docs/bot-protocol.en.md) ·
 [中文版](docs/bot-protocol.md) — message flow, action rules, parity table, and
 trace query API.
@@ -305,7 +313,7 @@ connect /bot (botToken handshake)
   aiarena, economy-shop, …).
 - **Anti-cheat**: JWT handshake auth, per-category socket rate limiting,
   payload schema validation middleware.
-- **Tests**: 461 Vitest cases, including protocol parity tests and deterministic
+- **Tests**: 465 Vitest cases, including protocol parity tests and deterministic
   parity-audit tests — plus `npm run smoke`, a real-process check that boots the
   server, runs the sample bot and requires two completed matches, replay frames
   and a working share page (also part of CI).

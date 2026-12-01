@@ -181,6 +181,14 @@ npm run simulate -- ./my-agent.js --opponent ./friend-agent.js --matches 100
 # Result: A 41W / B 39W / 20D  (41% / 39%)
 ```
 
+Put the result in your own README — `--badge` prints a shields.io badge using the
+measured win rate (the sandbox has a **Copy badge** button after Simulate 50):
+
+```bash
+npm run simulate -- ./my-agent.js --matches 50 --badge
+# [![Token Wars](https://img.shields.io/badge/Token_Wars-78%25_vs_gatekeeper-00ff88)](.../sandbox.html)
+```
+
 The same engine powers the browser sandbox's **Simulate 50** button
 ([sandbox.html](https://bscbai.github.io/token-wars/sandbox.html)), so numbers
 from the two match. A non-zero `invalid` count means your action was rejected

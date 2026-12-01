@@ -23,6 +23,7 @@ const {
   LADDER, LADDER_STORAGE_KEY, tierById, isTierUnlocked, nextTier,
 } = require('../../shared/gatekeeperLadder');
 const { STRATEGIES, BALANCED, TURTLE } = require('../../shared/strategyCatalog');
+const { buildBadge } = require('../../shared/botBadge');
 const { renderAgentSource, renderPythonAgentSource } = require('../../shared/agentTemplate');
 const { encodePolicy, decodePolicy } = require('../../shared/policyLink');
 
@@ -85,6 +86,9 @@ const I18N = {
     simAll: 'Simulate all 5 maps',
     simulatingAll: 'Simulating all 5 maps (20 matches each)…',
     shareImage: 'Share image',
+    copyBadge: 'Copy badge',
+    badgeCopied: 'Badge markdown copied — paste it into your README.',
+    copyBadgePrompt: 'Copy this badge markdown',
     shareDuelImage: 'Share duel card',
     duelCardTitle: 'BOT DUEL',
     duelWin: 'YOU WIN THE DUEL',
@@ -198,6 +202,9 @@ const I18N = {
     simAll: '模拟五张地图',
     simulatingAll: '正在模拟五张地图（各 20 场）…',
     shareImage: '生成基准图',
+    copyBadge: '复制徽章',
+    badgeCopied: '徽章 Markdown 已复制——粘进你的 README 即可。',
+    copyBadgePrompt: '复制此徽章 Markdown',
     shareDuelImage: '生成对战图',
     duelCardTitle: 'BOT 对战',
     duelWin: '你赢下对战',
@@ -911,6 +918,19 @@ async function copyLlmPrompt() {
   }
 }
 
+// 战绩徽章：把最近一次模拟的胜率做成 shields.io 徽章，方便贴进自己的 README
+async function copyBadge() {
+  if (!lastSim) return;
+  const stats = lastSim.kind === 'all' ? lastSim.total : lastSim.out;
+  const badge = buildBadge({ winRate: stats.winRate, matches: stats.matches });
+  try {
+    await navigator.clipboard.writeText(badge.markdown);
+    ui.shareStatus.textContent = t('badgeCopied');
+  } catch {
+    window.prompt(t('copyBadgePrompt'), badge.markdown);
+  }
+}
+
 async function copyShareLink() {
   const code = normalizePolicyCode(ui.editor.value);
   if (code.length > MAX_HASH_CHARS) {
@@ -967,6 +987,7 @@ function simulateBatch() {
   ui.simResult.textContent = t('simulating');
   lastSim = null;
   ui.shareCard.hidden = true;
+  ui.badge.disabled = true;
   const map = selectedMap;
   const mapName = mapLabel();
   // 先让浏览器画一帧，再进入同步模拟
@@ -979,6 +1000,7 @@ function simulateBatch() {
         + invalidBreakdownText(out);
       lastSim = { kind: 'single', out, baseline, mapName, mapId: map.id };
       ui.shareCard.hidden = false;
+      ui.badge.disabled = false;
     } catch (err) {
       ui.error.textContent = f('simFailed', err.message);
       ui.simResult.textContent = '';
@@ -1004,6 +1026,7 @@ function simulateAllMaps() {
   ui.simResult.textContent = t('simulatingAll');
   lastSim = null;
   ui.shareCard.hidden = true;
+  ui.badge.disabled = true;
   setTimeout(() => {
     try {
       const rows = MAP_LIST.map((m) => ({ map: m, out: simulateMatches(policy, { count: 20, map: m }) }));
@@ -1032,6 +1055,7 @@ function simulateAllMaps() {
         + invalidBreakdownText(total);
       lastSim = { kind: 'all', rows, total };
       ui.shareCard.hidden = false;
+      ui.badge.disabled = false;
     } catch (err) {
       ui.error.textContent = f('simFailed', err.message);
       ui.simResult.textContent = '';
@@ -1063,6 +1087,7 @@ function runDaily() {
   ui.dailyRun.disabled = true;
   lastSim = null;
   ui.shareCard.hidden = true;
+  ui.badge.disabled = true;
 
   const info = dailyInfo();
   const map = MAP_LIST.find((m) => m.id === info.mapId) || MAP;
@@ -1085,6 +1110,7 @@ function runDaily() {
         daily: { number: info.number, mut: mutText },
       };
       ui.shareCard.hidden = false;
+      ui.badge.disabled = false;
     } catch (err) {
       ui.error.textContent = f('simFailed', err.message);
       ui.simResult.textContent = '';
@@ -1768,6 +1794,7 @@ function boot() {
     simAll: $('simAll'),
     dailyRun: $('dailyRun'),
     shareCard: $('shareCard'),
+    badge: $('badge'),
     llm: $('llm'),
     simResult: $('simResult'),
     shareStatus: $('shareStatus'),
@@ -1841,6 +1868,7 @@ function boot() {
     hideDuelReplay();
     ui.simResult.textContent = '';
     ui.shareCard.hidden = true;
+    ui.badge.disabled = true;
   });
   ui.run.addEventListener('click', () => {
     // 手动运行 = 自由对局，退出阶梯档位的加成
@@ -1858,6 +1886,7 @@ function boot() {
   ui.simAll.addEventListener('click', simulateAllMaps);
   ui.dailyRun.addEventListener('click', runDaily);
   ui.shareCard.addEventListener('click', shareBenchCard);
+  ui.badge.addEventListener('click', copyBadge);
   ui.llm.addEventListener('click', copyLlmPrompt);
   ui.duelRun.addEventListener('click', runDuel);
   ui.duelAll.addEventListener('click', runDuelAll);

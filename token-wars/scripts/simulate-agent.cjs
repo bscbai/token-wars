@@ -22,6 +22,7 @@ const {
   simulateMatches, simulateMatchesBetween, DEFAULT_MAP,
 } = require('../server/game/agentSimulator');
 const { AI_MAPS } = require('../shared/arenaMaps');
+const { buildBadge } = require('../shared/botBadge');
 
 function usage() {
   console.log(`Usage: node scripts/simulate-agent.cjs <policy.js> [options]
@@ -31,16 +32,20 @@ Options:
   --matches <n>      matches to play (default 50, max 200)
   --map <id>         ${Object.keys(AI_MAPS).map((k) => AI_MAPS[k].id).join(' | ')}
   --deadline <ms>    per-decision deadline (default 500)
+  --badge            print a README badge (shields.io) with this win rate
   --json             print the raw summary as JSON
 
 The policy files must export decide(state[, map]) — e.g. examples/sample-bot-node/decide.js`);
 }
 
 function parseArgs(argv) {
-  const args = { file: null, opponent: null, matches: 50, map: null, deadline: null, json: false };
+  const args = {
+    file: null, opponent: null, matches: 50, map: null, deadline: null, json: false, badge: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') args.json = true;
+    else if (a === '--badge') args.badge = true;
     else if (a === '--matches') args.matches = parseInt(argv[++i], 10);
     else if (a === '--map') args.map = argv[++i];
     else if (a === '--deadline') args.deadline = parseInt(argv[++i], 10);
@@ -143,7 +148,9 @@ function main() {
   });
 
   if (args.json) {
-    console.log(JSON.stringify({ file: args.file, map: map.id, ...out }, null, 2));
+    console.log(JSON.stringify({
+      file: args.file, map: map.id, ...out, badge: buildBadge({ winRate: out.winRate, matches: out.matches }),
+    }, null, 2));
     return;
   }
 
@@ -156,6 +163,15 @@ function main() {
     console.log(`  why:  ${formatReasons(out.invalidReasons, out.invalidSamples)}`);
   }
   console.log(`Timing: decision avg ${out.avgDecisionMs}ms / max ${out.maxDecisionMs}ms · wall ${out.wallMs}ms`);
+  if (args.badge) {
+    const badge = buildBadge({ winRate: out.winRate, matches: out.matches });
+    console.log('');
+    console.log('Badge (paste into your README):');
+    console.log(`  ${badge.markdown}`);
+    console.log(`  ${badge.text}`);
+  } else {
+    console.log('Tip:    add --badge to get a README badge with this win rate.');
+  }
 }
 
 main();

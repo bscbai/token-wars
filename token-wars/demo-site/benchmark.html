@@ -81,15 +81,15 @@
     <a class="lang-switch" href="./benchmark.zh.html" hreflang="zh">中文</a>
   </div>
   <h1>ARENA BENCHMARK v0</h1>
-  <p class="lead">Generated 2026-11-30 from 200 mirror matches (40 per map), on Node v24.13.0.
+  <p class="lead">Generated 2026-12-01 from 200 mirror matches (40 per map), on Node v24.13.0.
       Identical built-in agents fight each other, so anything that moves the win rate is
       either map geometry or side order — not strategy.</p>
 
   <div class="cards">
     <div class="card"><span>Matches</span><strong>200</strong><small>5 maps</small></div>
-    <div class="card"><span>First-mover share</span><strong>45%</strong><small>161 decided</small></div>
-    <div class="card"><span>Draw rate</span><strong>20%</strong><small>39 draws</small></div>
-    <div class="card"><span>Avg length</span><strong>221</strong><small>ticks ≈ 11.1 s</small></div>
+    <div class="card"><span>First-mover share</span><strong>46%</strong><small>166 decided</small></div>
+    <div class="card"><span>Draw rate</span><strong>17%</strong><small>34 draws</small></div>
+    <div class="card"><span>Avg length</span><strong>220</strong><small>ticks ≈ 11.0 s</small></div>
   </div>
 
   <h2>Per map</h2>
@@ -99,43 +99,43 @@
       <tbody><tr>
     <td data-label="Map"><code>data_mine</code><br><span class="dim">数据矿洞</span></td>
     <td data-label="Matches">40</td>
-    <td data-label="A moves first">16 (50%)</td>
-    <td data-label="B moves second">16 (50%)</td>
-    <td data-label="Draws">8 (20%)</td>
+    <td data-label="A moves first">15 (44%)</td>
+    <td data-label="B moves second">19 (56%)</td>
+    <td data-label="Draws">6 (15%)</td>
     <td data-label="Avg ticks">225</td>
     <td data-label="Range">198–246</td>
   </tr><tr>
     <td data-label="Map"><code>compute_square</code><br><span class="dim">算力广场</span></td>
     <td data-label="Matches">40</td>
-    <td data-label="A moves first">12 (30%)</td>
-    <td data-label="B moves second">28 (70%)</td>
+    <td data-label="A moves first">18 (45%)</td>
+    <td data-label="B moves second">22 (55%)</td>
     <td data-label="Draws">0 (0%)</td>
-    <td data-label="Avg ticks">201</td>
-    <td data-label="Range">162–225</td>
+    <td data-label="Avg ticks">199</td>
+    <td data-label="Range">174–228</td>
   </tr><tr>
     <td data-label="Map"><code>cache_maze</code><br><span class="dim">缓存迷宫</span></td>
     <td data-label="Matches">40</td>
-    <td data-label="A moves first">17 (61%)</td>
-    <td data-label="B moves second">11 (39%)</td>
-    <td data-label="Draws">12 (30%)</td>
-    <td data-label="Avg ticks">224</td>
-    <td data-label="Range">198–246</td>
+    <td data-label="A moves first">14 (52%)</td>
+    <td data-label="B moves second">13 (48%)</td>
+    <td data-label="Draws">13 (33%)</td>
+    <td data-label="Avg ticks">226</td>
+    <td data-label="Range">186–246</td>
   </tr><tr>
     <td data-label="Map"><code>arena_dome</code><br><span class="dim">竞技穹顶</span></td>
     <td data-label="Matches">40</td>
-    <td data-label="A moves first">15 (48%)</td>
-    <td data-label="B moves second">16 (52%)</td>
-    <td data-label="Draws">9 (23%)</td>
+    <td data-label="A moves first">16 (48%)</td>
+    <td data-label="B moves second">17 (52%)</td>
+    <td data-label="Draws">7 (18%)</td>
     <td data-label="Avg ticks">226</td>
-    <td data-label="Range">198–252</td>
+    <td data-label="Range">198–246</td>
   </tr><tr>
     <td data-label="Map"><code>data_torrent</code><br><span class="dim">数据洪流</span></td>
     <td data-label="Matches">40</td>
-    <td data-label="A moves first">13 (43%)</td>
-    <td data-label="B moves second">17 (57%)</td>
-    <td data-label="Draws">10 (25%)</td>
-    <td data-label="Avg ticks">228</td>
-    <td data-label="Range">186–252</td>
+    <td data-label="A moves first">13 (41%)</td>
+    <td data-label="B moves second">19 (59%)</td>
+    <td data-label="Draws">8 (20%)</td>
+    <td data-label="Avg ticks">225</td>
+    <td data-label="Range">162–252</td>
   </tr></tbody>
     </table>
   </div>
@@ -143,10 +143,10 @@
   <h2>Match length distribution</h2>
   <div class="bars">
     <div class="bar"><span>≤ 150</span><i style="width:0%"></i><span>0</span></div>
-    <div class="bar"><span>151–180</span><i style="width:2%"></i><span>2</span></div>
-    <div class="bar"><span>181–210</span><i style="width:57%"></i><span>65</span></div>
-    <div class="bar"><span>211–240</span><i style="width:100%"></i><span>115</span></div>
-    <div class="bar"><span>> 240</span><i style="width:16%"></i><span>18</span></div>
+    <div class="bar"><span>151–180</span><i style="width:7%"></i><span>7</span></div>
+    <div class="bar"><span>181–210</span><i style="width:58%"></i><span>61</span></div>
+    <div class="bar"><span>211–240</span><i style="width:100%"></i><span>105</span></div>
+    <div class="bar"><span>> 240</span><i style="width:26%"></i><span>27</span></div>
   </div>
 
   <h2>Method & limitations</h2>
