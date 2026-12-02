@@ -137,7 +137,8 @@ and one-click entries for both the human and bot challenges.
 [sandbox](https://bscbai.github.io/token-wars/sandbox.html) (`/sandbox` locally)
 gives you a `decide(state)` editor that fights the same AI under the real
 protocol validation, cooldowns and parity limits — entirely in your tab.
-New to this? The
+Your draft autosaves in this browser and is restored after a reload, so
+experimenting with LLM-generated policies does not risk losing work. New to this? The
 [5-minute quickstart](https://bscbai.github.io/token-wars/quickstart.html) walks
 through the state shape, every legal action, the four match-losing pitfalls and
 the edit → simulate → share loop.

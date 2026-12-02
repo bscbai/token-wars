@@ -26,6 +26,7 @@ const { STRATEGIES, BALANCED, TURTLE } = require('../../shared/strategyCatalog')
 const { buildBadge } = require('../../shared/botBadge');
 const { combinePair, summarizeCompare } = require('../../shared/botCompare');
 const { buildCompareShareUrl, isCompareShare } = require('../../shared/compareShare');
+const { readDraft, writeDraft } = require('../../shared/sandboxDraft');
 const { renderAgentSource, renderPythonAgentSource } = require('../../shared/agentTemplate');
 const { encodePolicy, decodePolicy } = require('../../shared/policyLink');
 
@@ -78,6 +79,11 @@ const I18N = {
     ladderLocked: 'Clear the previous tier first.',
     ladderAllCleared: 'All five tiers cleared — try Simulate all 5 maps, then export your bot.',
     editorAria: 'agent code',
+    draftDefault: 'Draft autosaves in this browser.',
+    draftSaving: 'Saving draft locally…',
+    draftSaved: 'Draft saved locally · code stays in this browser.',
+    draftRestored: 'Local draft restored — pick up where you left off.',
+    draftFailed: 'Local draft unavailable (storage blocked or full).',
     run: 'Run (Ctrl+Enter)',
     stop: 'Stop',
     reset: 'Reset',
@@ -203,6 +209,11 @@ const I18N = {
     ladderLocked: '先通过上一档。',
     ladderAllCleared: '五档全部通过——试试「模拟五张地图」，再导出你的 bot。',
     editorAria: 'agent 代码',
+    draftDefault: '草稿会自动保存在这台浏览器。',
+    draftSaving: '正在本地保存草稿…',
+    draftSaved: '草稿已保存在本地 · 代码不会离开浏览器。',
+    draftRestored: '已恢复本地草稿——可以从上次停下的地方继续。',
+    draftFailed: '本地草稿不可用（存储被禁用或空间已满）。',
     run: '运行 (Ctrl+Enter)',
     stop: '停止',
     reset: '重置',
@@ -590,6 +601,8 @@ let trace = [];
 let liveInvalidReasons = {}; // 单场对局里的非法动作原因计数（展示用）
 let ladderTier = null; // 正在挑战的阶梯档位（null = 自由对局）
 let ladderCleared = loadLadderCleared();
+let draftTimer = null;
+let draftStatusKey = 'draftDefault';
 
 function tierName(tier) {
   return lang === 'zh' ? tier.nameZh : tier.name;
@@ -606,6 +619,38 @@ function loadLadderCleared() {
 
 function saveLadderCleared() {
   try { localStorage.setItem(LADDER_STORAGE_KEY, JSON.stringify(ladderCleared)); } catch { /* 隐私模式忽略 */ }
+}
+
+function renderDraftStatus() {
+  if (ui.draftStatus) ui.draftStatus.textContent = t(draftStatusKey);
+}
+
+function saveDraftNow() {
+  if (!ui.editor) return;
+  clearTimeout(draftTimer);
+  draftTimer = null;
+  try {
+    const ok = writeDraft(localStorage, { code: ui.editor.value, mapId: selectedMap.id }, MAP_LIST.map((m) => m.id));
+    draftStatusKey = ok ? 'draftSaved' : 'draftFailed';
+  } catch {
+    draftStatusKey = 'draftFailed';
+  }
+  renderDraftStatus();
+}
+
+function scheduleDraftSave() {
+  draftStatusKey = 'draftSaving';
+  renderDraftStatus();
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(saveDraftNow, 350);
+}
+
+function restoreDraft() {
+  try {
+    return readDraft(localStorage, MAP_LIST.map((m) => m.id));
+  } catch {
+    return null;
+  }
 }
 
 /** 记一次非法动作并在错误行说明「为什么」 */
@@ -1976,6 +2021,7 @@ function applyLang(next) {
     ui.footerStrategies.href = lang === 'zh' ? './strategies.zh.html' : './strategies.html';
   }
   updateHud();
+  renderDraftStatus();
   if (duelReplay) {
     drawDuelFrame();
     setReplayButton(!!duelReplay.timer);
@@ -1989,6 +2035,7 @@ function boot() {
   Object.assign(ui, {
     canvas: $('board'),
     editor: $('editor'),
+    draftStatus: $('draftStatus'),
     preset: $('preset'),
     mapSelect: $('mapSelect'),
     run: $('run'),
@@ -2051,6 +2098,12 @@ function boot() {
   populatePresets();
   ui.editor.value = SAMPLE_BALANCED;
   ui.opponentEditor.value = SAMPLE_TURTLE;
+  const draft = restoreDraft();
+  if (draft) {
+    ui.editor.value = draft.code;
+    selectedMap = MAP_LIST.find((m) => m.id === draft.mapId) || MAP;
+    draftStatusKey = 'draftRestored';
+  }
   const shared = codeFromHash();
   if (shared) {
     ui.editor.value = shared;
@@ -2064,6 +2117,7 @@ function boot() {
   ui.preset.addEventListener('change', () => {
     const preset = PRESETS.find((p) => p.id === ui.preset.value) || PRESETS[0];
     ui.editor.value = preset.code;
+    scheduleDraftSave();
   });
   ui.mapSelect.addEventListener('change', () => {
     selectedMap = MAP_LIST.find((m) => m.id === ui.mapSelect.value) || MAP;
@@ -2084,6 +2138,7 @@ function boot() {
     ui.compareResult.textContent = '';
     ui.compareCopy.hidden = true;
     ui.compareCard.hidden = true;
+    scheduleDraftSave();
   });
   ui.run.addEventListener('click', () => {
     // 手动运行 = 自由对局，退出阶梯档位的加成
@@ -2123,6 +2178,7 @@ function boot() {
     try { localStorage.setItem('tw-sandbox-lang', next); } catch { /* 隐私模式忽略 */ }
     applyLang(next);
   });
+  ui.editor.addEventListener('input', scheduleDraftSave);
   ui.editor.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
@@ -2149,6 +2205,8 @@ function boot() {
     updateHud();
   });
 
+  window.addEventListener('pagehide', () => { if (draftTimer) saveDraftNow(); });
+
   freshAgents();
   resetStats();
   applyLang();
@@ -2170,6 +2228,7 @@ function boot() {
       renderLadder();
     }
   }
+  if (!draft || shared || sharedMap || sharedTier) saveDraftNow();
   draw();
   updateHud();
 

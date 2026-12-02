@@ -83,6 +83,7 @@
            border:1px solid #1b2a24; border-radius:4px; max-width:100%; }
   #error { min-height:16px; margin-top:8px; font-size:11px; color:var(--red); white-space:pre-wrap; }
   #shareStatus { min-height:16px; margin-top:6px; font-size:11px; color:var(--green-dim); }
+  .draft-status { min-height:16px; margin-top:6px; font-size:11px; color:var(--green-dim); }
   #simResult { min-height:16px; margin-top:4px; font-size:11px; color:var(--blue);
                line-height:1.7; white-space:pre-line; overflow-wrap:anywhere; }
   details.duel { margin-top:14px; border:1px solid #1b3a30; border-radius:6px; padding:10px 12px; }
@@ -181,6 +182,7 @@
         <div id="ladderStatus" class="ladder-status"></div>
       </div>
       <textarea id="editor" spellcheck="false" aria-label="agent code" data-i18n-aria="editorAria"></textarea>
+      <div id="draftStatus" class="draft-status" role="status" aria-live="polite"></div>
       <div class="controls">
         <button id="run" type="button" data-i18n="run">Run (Ctrl+Enter)</button>
         <button id="stop" type="button" data-i18n="stop">Stop</button>

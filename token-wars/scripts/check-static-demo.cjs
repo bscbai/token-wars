@@ -94,7 +94,7 @@ if (!fs.existsSync(path.join(OUT, 'llms.txt'))) {
   const llms = read('llms.txt');
   for (const needle of [
     '/play.html', '/sandbox.html', '/quickstart.html', '/strategies.html',
-    'decide(state)', 'bot-protocol', 'MIT', 'cmp=1',
+    'decide(state)', 'bot-protocol', 'MIT', 'cmp=1', 'local draft',
   ]) {
     if (!llms.includes(needle)) problems.push(`llms.txt 缺少 ${needle}`);
   }

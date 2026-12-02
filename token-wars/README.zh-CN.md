@@ -117,7 +117,8 @@ dev container 会自动安装依赖、启动 `npm run demo`，并打开公开的
 
 **或者先写个 agent**：[沙盒页](https://bscbai.github.io/token-wars/sandbox.html)
 （本地 `/sandbox`）提供 `decide(state)` 编辑器，按真实协议校验、冷却与
-parity 限制和同款 AI 对打——全部在你的浏览器里运行。
+parity 限制和同款 AI 对打——全部在你的浏览器里运行。草稿会自动保存在
+这台浏览器并在刷新后恢复，放心反复调试 LLM 生成的策略，不怕丢代码。
 第一次写？[5 分钟上手](https://bscbai.github.io/token-wars/quickstart.zh.html)
 把 state 结构、全部合法动作、四个直接判负的坑，以及「改代码 → 模拟 → 分享」
 的闭环讲清楚。策略可生成分享链接
