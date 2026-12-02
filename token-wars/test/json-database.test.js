@@ -160,7 +160,8 @@ describe('JsonDatabase driver selection', () => {
     });
     const marker = out.lastIndexOf('__RESULT__');
     expect(marker).toBeGreaterThanOrEqual(0);
-    const parsed = JSON.parse(out.slice(marker + '__RESULT__'.length));
+    const resultLine = out.slice(marker + '__RESULT__'.length).split(/\r?\n/, 1)[0];
+    const parsed = JSON.parse(resultLine);
     expect(parsed.driver).toBe('JsonDatabase');
     expect(parsed.isJson).toBe(true);
     fs.rmSync(dir, { recursive: true, force: true });
