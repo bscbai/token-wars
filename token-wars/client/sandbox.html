@@ -84,6 +84,19 @@
   #error { min-height:16px; margin-top:8px; font-size:11px; color:var(--red); white-space:pre-wrap; }
   #shareStatus { min-height:16px; margin-top:6px; font-size:11px; color:var(--green-dim); }
   .draft-status { min-height:16px; margin-top:6px; font-size:11px; color:var(--green-dim); }
+  details.history { margin-top:14px; border:1px solid #1b3a30; border-radius:6px; padding:10px 12px; }
+  details.history summary { cursor:pointer; font-size:12px; color:var(--green); letter-spacing:1px; }
+  .history-note { margin-top:8px; font-size:11px; color:var(--muted); line-height:1.7; }
+  .history-list { display:grid; gap:8px; margin-top:10px; }
+  .history-item { border:1px solid #162d25; background:#08120f; border-radius:5px; padding:9px; }
+  .history-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:11px; }
+  .history-head time { color:var(--muted); }
+  .history-rate { color:var(--green); font-size:15px; white-space:nowrap; }
+  .history-best { color:var(--amber); border:1px solid #4a3a1a; border-radius:3px; padding:1px 5px; margin-left:6px; font-size:10px; }
+  .history-meta { margin-top:5px; font-size:11px; color:var(--blue); line-height:1.7; overflow-wrap:anywhere; }
+  .history-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:7px; }
+  .history-actions button { font-size:11px; padding:4px 8px; background:transparent; }
+  #historyStatus { min-height:16px; margin-top:7px; font-size:11px; color:var(--green-dim); }
   #simResult { min-height:16px; margin-top:4px; font-size:11px; color:var(--blue);
                line-height:1.7; white-space:pre-line; overflow-wrap:anywhere; }
   details.duel { margin-top:14px; border:1px solid #1b3a30; border-radius:6px; padding:10px 12px; }
@@ -204,6 +217,13 @@
       <button id="compareCopy" type="button" data-i18n="copyCompareResult" hidden>Copy comparison</button>
       <button id="compareCard" type="button" data-i18n="shareCompareImage" hidden>Share comparison image</button>
       <div id="error"></div>
+      <details class="history">
+        <summary data-i18n="historyTitle">Benchmark history</summary>
+        <p class="history-note" data-i18n-html="historyNote">Every Simulate 50 run saves a local version with its code, map and score. Restore a stronger policy or share it — the latest 12 runs stay in this browser.</p>
+        <div id="historyList" class="history-list"></div>
+        <div class="controls"><button id="historyClear" type="button" data-i18n="historyClear" disabled>Clear history</button></div>
+        <div id="historyStatus" role="status" aria-live="polite"></div>
+      </details>
       <div class="api" data-i18n-html="api">
         <b>state</b>: <code>{ tick, timeLeftMs, you:{ x,y,hp,maxHp,shield,shieldActive,skills[{id,cooldownRemaining}] }, enemy:{ x,y,hp,maxHp,visible }, map:{ width,height,obstacles } }</code><br>
         <b>return</b>: <code>{type:'move',x,y}</code> · <code>{type:'attack'}</code> ·

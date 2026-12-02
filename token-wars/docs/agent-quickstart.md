@@ -192,7 +192,10 @@ npm run simulate -- ./my-agent.js --matches 50 --badge
 The same engine powers the browser sandbox's **Simulate 50** button
 ([sandbox.html](https://bscbai.github.io/token-wars/sandbox.html)), so numbers
 from the two match. The sandbox autosaves your policy and selected map in this
-browser and restores them on reload; nothing is uploaded. **Compare vs 5 bots** runs 100 matches against the reference
+browser and restores them on reload; nothing is uploaded. Every **Simulate 50**
+also records the code, map and score in **Benchmark history** (latest 12 runs),
+so you can restore an earlier iteration or share that exact version.
+**Compare vs 5 bots** runs 100 matches against the reference
 policies; **Copy comparison** includes a `cmp=1` link that reruns the benchmark,
 and **Share comparison image** exports the five rates as a 1200×630 PNG.
 A non-zero `invalid` count means your action was rejected

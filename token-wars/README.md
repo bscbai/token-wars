@@ -152,6 +152,9 @@ and reports win rate, invalid actions, timeouts and decision time, so you can
 tune the policy before exporting — when an action is rejected it also says
 **why** (e.g. `out_of_range ×550`, `unknown action type: teleport`), which is
 the fastest way to fix LLM-written code. The CLI prints the same `why:` line.
+Each successful **Simulate 50** also saves a **Benchmark history** entry with the
+exact code, map and score. Restore an earlier version, share it with a link, or
+delete it; the best win rate is marked and the latest 12 runs stay in your browser.
 A **Gatekeeper ladder** adds five escalating tiers (shielded AI, +25%/+50% attack,
 60–80 HP handicaps) on five different maps — beat a tier to unlock the next,
 progress stays in your browser, and `sandbox.html?ladder=blackout` links someone

@@ -27,6 +27,7 @@ const { buildBadge } = require('../../shared/botBadge');
 const { combinePair, summarizeCompare } = require('../../shared/botCompare');
 const { buildCompareShareUrl, isCompareShare } = require('../../shared/compareShare');
 const { readDraft, writeDraft } = require('../../shared/sandboxDraft');
+const { readRuns, saveRuns, recordRun, removeRun } = require('../../shared/sandboxRuns');
 const { renderAgentSource, renderPythonAgentSource } = require('../../shared/agentTemplate');
 const { encodePolicy, decodePolicy } = require('../../shared/policyLink');
 
@@ -84,6 +85,24 @@ const I18N = {
     draftSaved: 'Draft saved locally · code stays in this browser.',
     draftRestored: 'Local draft restored — pick up where you left off.',
     draftFailed: 'Local draft unavailable (storage blocked or full).',
+    historyTitle: 'Benchmark history',
+    historyNote: 'Every Simulate 50 run saves a local version with its code, map and score. Restore a stronger policy or share it — the latest 12 runs stay in this browser.',
+    historyEmpty: 'No saved runs yet — click Simulate 50 to record your first version.',
+    historyBest: 'BEST',
+    historyClear: 'Clear history',
+    historyClearConfirm: 'Delete all saved benchmark versions in this browser?',
+    historyDeleteConfirm: 'Delete this benchmark version?',
+    historyRestore: 'Restore',
+    historyShare: 'Share version',
+    historyDelete: 'Delete',
+    historySaved: 'Benchmark saved to local history.',
+    historySaveFailed: 'Benchmark history unavailable (storage blocked or full).',
+    historyRestored: 'Version restored — code and map are back in the editor.',
+    historyDeleted: 'Benchmark version deleted.',
+    historyCleared: 'Benchmark history cleared.',
+    historyDeleteFailed: 'Could not update local history (storage unavailable).',
+    historyShared: 'Version link copied — it opens this code and map.',
+    historyCopyPrompt: 'Copy this version link',
     run: 'Run (Ctrl+Enter)',
     stop: 'Stop',
     reset: 'Reset',
@@ -214,6 +233,24 @@ const I18N = {
     draftSaved: '草稿已保存在本地 · 代码不会离开浏览器。',
     draftRestored: '已恢复本地草稿——可以从上次停下的地方继续。',
     draftFailed: '本地草稿不可用（存储被禁用或空间已满）。',
+    historyTitle: '基准历史',
+    historyNote: '每次模拟 50 场都会在本地保存代码、地图和战绩。可以恢复更强版本或直接分享——这台浏览器最多保留最近 12 条。',
+    historyEmpty: '还没有历史记录——点「模拟 50 场」保存第一个版本。',
+    historyBest: '最佳',
+    historyClear: '清空历史',
+    historyClearConfirm: '删除这台浏览器里的全部基准版本？',
+    historyDeleteConfirm: '删除这条基准版本？',
+    historyRestore: '恢复',
+    historyShare: '分享版本',
+    historyDelete: '删除',
+    historySaved: '基准已保存到本地历史。',
+    historySaveFailed: '基准历史不可用（存储被禁用或空间已满）。',
+    historyRestored: '已恢复版本——代码和地图已放回编辑器。',
+    historyDeleted: '基准版本已删除。',
+    historyCleared: '基准历史已清空。',
+    historyDeleteFailed: '无法更新本地历史（存储不可用）。',
+    historyShared: '版本链接已复制——打开即可载入这份代码和地图。',
+    historyCopyPrompt: '复制此版本链接',
     run: '运行 (Ctrl+Enter)',
     stop: '停止',
     reset: '重置',
@@ -334,6 +371,7 @@ const FMT = {
       + ` · decision avg ${o.avgDecisionMs}ms / max ${o.maxDecisionMs}ms`
       + ` · map ${map} · ${o.wallMs}ms wall`,
     simBaseline: (o) => ` · balanced preset ${o.winRate}% win for reference`,
+    historyMeta: (o, map) => `${map} · ${o.wins}W / ${o.losses}L / ${o.draws}D · invalid ${o.invalid} · timeouts ${o.timeouts}`,
     invalidBreakdown: (list) => `\ninvalid reasons: ${list}`,
     invalidLive: (hint, n) => `Invalid action #${n}: ${hint}`,
     ladderStart: (name) => `Ladder · ${name} — beat the gatekeeper to unlock the next tier.`,
@@ -393,6 +431,7 @@ const FMT = {
       + ` · 决策 平均 ${o.avgDecisionMs}ms / 最大 ${o.maxDecisionMs}ms`
       + ` · 地图 ${map} · 总耗时 ${o.wallMs}ms`,
     simBaseline: (o) => ` · 参考：均衡预设胜率 ${o.winRate}%`,
+    historyMeta: (o, map) => `${map} · ${o.wins}胜 / ${o.losses}负 / ${o.draws}平 · 非法 ${o.invalid} · 超时 ${o.timeouts}`,
     invalidBreakdown: (list) => `\n非法原因：${list}`,
     invalidLive: (hint, n) => `第 ${n} 次非法动作：${hint}`,
     ladderStart: (name) => `阶梯 · ${name}——打赢守门 AI 解锁下一档。`,
@@ -603,6 +642,8 @@ let ladderTier = null; // 正在挑战的阶梯档位（null = 自由对局）
 let ladderCleared = loadLadderCleared();
 let draftTimer = null;
 let draftStatusKey = 'draftDefault';
+let historyRuns = [];
+let historyStatusKey = '';
 
 function tierName(tier) {
   return lang === 'zh' ? tier.nameZh : tier.name;
@@ -651,6 +692,149 @@ function restoreDraft() {
   } catch {
     return null;
   }
+}
+
+function loadHistory() {
+  try {
+    historyRuns = readRuns(localStorage, MAP_LIST.map((m) => m.id));
+  } catch {
+    historyRuns = [];
+    historyStatusKey = 'historySaveFailed';
+  }
+  renderHistory();
+}
+
+function setHistoryStatus(key) {
+  historyStatusKey = key;
+  renderHistoryStatus();
+}
+
+function renderHistoryStatus() {
+  if (ui.historyStatus) ui.historyStatus.textContent = historyStatusKey ? t(historyStatusKey) : '';
+}
+
+function renderHistory() {
+  if (!ui.historyList) return;
+  ui.historyList.innerHTML = '';
+  ui.historyClear.disabled = historyRuns.length === 0;
+  renderHistoryStatus();
+  if (!historyRuns.length) {
+    const empty = document.createElement('p');
+    empty.className = 'history-note';
+    empty.textContent = t('historyEmpty');
+    ui.historyList.appendChild(empty);
+    return;
+  }
+  const best = historyRuns.reduce((a, b) => {
+    if (b.stats.winRate !== a.stats.winRate) return b.stats.winRate > a.stats.winRate ? b : a;
+    if (b.stats.avgDecisionMs !== a.stats.avgDecisionMs) return b.stats.avgDecisionMs < a.stats.avgDecisionMs ? b : a;
+    return b.savedAt > a.savedAt ? b : a;
+  });
+  historyRuns.forEach((run) => {
+    const map = MAP_LIST.find((m) => m.id === run.mapId) || MAP;
+    const item = document.createElement('article');
+    item.className = 'history-item';
+    item.dataset.runId = run.id;
+    const head = document.createElement('div');
+    head.className = 'history-head';
+    const time = document.createElement('time');
+    time.dateTime = new Date(run.savedAt).toISOString();
+    time.textContent = new Date(run.savedAt).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
+    const rate = document.createElement('span');
+    rate.className = 'history-rate';
+    rate.textContent = `${run.stats.winRate}%`;
+    if (run.id === best.id) {
+      const badge = document.createElement('span');
+      badge.className = 'history-best';
+      badge.textContent = t('historyBest');
+      rate.appendChild(badge);
+    }
+    head.append(time, rate);
+    const meta = document.createElement('div');
+    meta.className = 'history-meta';
+    meta.textContent = f('historyMeta', run.stats, mapNameOf(map));
+    const actions = document.createElement('div');
+    actions.className = 'history-actions';
+    const action = (key, handler) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = t(key);
+      button.addEventListener('click', handler);
+      actions.appendChild(button);
+    };
+    action('historyRestore', () => restoreRun(run.id));
+    action('historyShare', () => shareRun(run));
+    action('historyDelete', () => deleteRun(run.id));
+    item.append(head, meta, actions);
+    ui.historyList.appendChild(item);
+  });
+}
+
+function saveBenchmarkRun(code, out, map) {
+  try {
+    const result = recordRun(localStorage, {
+      code, mapId: map.id,
+      stats: {
+        matches: out.matches, wins: out.wins, losses: out.losses, draws: out.draws,
+        winRate: out.winRate, invalid: out.invalid, timeouts: out.timeouts,
+        avgTicks: out.avgTicks, avgDecisionMs: out.avgDecisionMs,
+      },
+    }, MAP_LIST.map((m) => m.id));
+    historyRuns = result.runs;
+    setHistoryStatus(result.saved ? 'historySaved' : 'historySaveFailed');
+  } catch {
+    setHistoryStatus('historySaveFailed');
+  }
+  renderHistory();
+}
+
+function restoreRun(id) {
+  const run = historyRuns.find((entry) => entry.id === id);
+  if (!run) return;
+  ui.mapSelect.value = run.mapId;
+  ui.mapSelect.dispatchEvent(new Event('change'));
+  ui.editor.value = run.code;
+  saveDraftNow();
+  setHistoryStatus('historyRestored');
+  renderHistory();
+  ui.editor.focus();
+}
+
+async function shareRun(run) {
+  const url = `${location.href.split('#')[0]}#code=${encodePolicy(run.code)}&map=${run.mapId}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    setHistoryStatus('historyShared');
+  } catch {
+    window.prompt(t('historyCopyPrompt'), url);
+  }
+}
+
+function deleteRun(id) {
+  if (!window.confirm(t('historyDeleteConfirm'))) return;
+  try {
+    const result = removeRun(localStorage, id, MAP_LIST.map((m) => m.id));
+    historyRuns = result.runs;
+    setHistoryStatus(result.saved ? 'historyDeleted' : 'historyDeleteFailed');
+  } catch {
+    setHistoryStatus('historyDeleteFailed');
+  }
+  renderHistory();
+}
+
+function clearHistory() {
+  if (!window.confirm(t('historyClearConfirm'))) return;
+  const current = historyRuns;
+  historyRuns = [];
+  try {
+    const saved = saveRuns(localStorage, [], MAP_LIST.map((m) => m.id));
+    if (!saved) historyRuns = current;
+    setHistoryStatus(saved ? 'historyCleared' : 'historyDeleteFailed');
+  } catch {
+    historyRuns = current;
+    setHistoryStatus('historyDeleteFailed');
+  }
+  renderHistory();
 }
 
 /** 记一次非法动作并在错误行说明「为什么」 */
@@ -1119,6 +1303,7 @@ function simulateBatch() {
   ui.badge.disabled = true;
   const map = selectedMap;
   const mapName = mapLabel();
+  const code = normalizePolicyCode(ui.editor.value);
   // 先让浏览器画一帧，再进入同步模拟
   setTimeout(() => {
     try {
@@ -1128,6 +1313,7 @@ function simulateBatch() {
       ui.simResult.textContent = f('simResult', out, mapName) + f('simBaseline', baseline)
         + invalidBreakdownText(out);
       lastSim = { kind: 'single', out, baseline, mapName, mapId: map.id };
+      saveBenchmarkRun(code, out, map);
       ui.shareCard.hidden = false;
       ui.badge.disabled = false;
     } catch (err) {
@@ -2022,6 +2208,7 @@ function applyLang(next) {
   }
   updateHud();
   renderDraftStatus();
+  renderHistory();
   if (duelReplay) {
     drawDuelFrame();
     setReplayButton(!!duelReplay.timer);
@@ -2036,6 +2223,9 @@ function boot() {
     canvas: $('board'),
     editor: $('editor'),
     draftStatus: $('draftStatus'),
+    historyList: $('historyList'),
+    historyClear: $('historyClear'),
+    historyStatus: $('historyStatus'),
     preset: $('preset'),
     mapSelect: $('mapSelect'),
     run: $('run'),
@@ -2161,6 +2351,7 @@ function boot() {
   ui.compareCopy.addEventListener('click', copyCompareResult);
   ui.compareCard.addEventListener('click', shareCompareCard);
   ui.llm.addEventListener('click', copyLlmPrompt);
+  ui.historyClear.addEventListener('click', clearHistory);
   ui.duelRun.addEventListener('click', runDuel);
   ui.duelAll.addEventListener('click', runDuelAll);
   ui.duelWatch.addEventListener('click', watchOneDuel);
@@ -2210,6 +2401,7 @@ function boot() {
   freshAgents();
   resetStats();
   applyLang();
+  loadHistory();
   const sharedMap = /(?:^|[#&])map=([a-z_]+)/.exec(location.hash || '');
   if (sharedMap && MAP_LIST.some((m) => m.id === sharedMap[1])) {
     ui.mapSelect.value = sharedMap[1];

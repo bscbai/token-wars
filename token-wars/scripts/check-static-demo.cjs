@@ -87,6 +87,11 @@ if (!listed.has('index.zh.html')) problems.push('sitemap 缺少 index.zh.html');
 const matchCount = htmlFiles.filter((f) => /^match-\d+\.html$/.test(f)).length;
 if (matchCount !== 20) problems.push(`单场页数量应为 20，实际 ${matchCount}`);
 
+const sandboxHtml = read('sandbox.html');
+for (const needle of ['id="historyList"', 'id="historyClear"', 'Benchmark history']) {
+  if (!sandboxHtml.includes(needle)) problems.push(`sandbox.html 缺少 ${needle}`);
+}
+
 // llms.txt：给 AI agent 的入口说明，必须存在且指向真实页面与协议
 if (!fs.existsSync(path.join(OUT, 'llms.txt'))) {
   problems.push('缺少 llms.txt');
@@ -94,7 +99,7 @@ if (!fs.existsSync(path.join(OUT, 'llms.txt'))) {
   const llms = read('llms.txt');
   for (const needle of [
     '/play.html', '/sandbox.html', '/quickstart.html', '/strategies.html',
-    'decide(state)', 'bot-protocol', 'MIT', 'cmp=1', 'local draft',
+    'decide(state)', 'bot-protocol', 'MIT', 'cmp=1', 'local draft', 'benchmark versions',
   ]) {
     if (!llms.includes(needle)) problems.push(`llms.txt 缺少 ${needle}`);
   }
