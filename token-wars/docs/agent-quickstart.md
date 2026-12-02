@@ -191,7 +191,10 @@ npm run simulate -- ./my-agent.js --matches 50 --badge
 
 The same engine powers the browser sandbox's **Simulate 50** button
 ([sandbox.html](https://bscbai.github.io/token-wars/sandbox.html)), so numbers
-from the two match. A non-zero `invalid` count means your action was rejected
+from the two match. **Compare vs 5 bots** runs 100 matches against the reference
+policies; **Copy comparison** includes a `cmp=1` link that reruns the benchmark,
+and **Share comparison image** exports the five rates as a 1200×630 PNG.
+A non-zero `invalid` count means your action was rejected
 by server rules — fix it before it costs you the match.
 
 ## 7. Putting an LLM in the loop

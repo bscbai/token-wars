@@ -156,7 +156,9 @@ A **Gatekeeper ladder** adds five escalating tiers (shielded AI, +25%/+50% attac
 progress stays in your browser, and `sandbox.html?ladder=blackout` links someone
 straight into a tier. **Compare vs 5 bots** plays 20 matches against each policy in
 the strategy lab (both spawn orders) and tells you how many you beat — the same
-numbers the CLI prints with `--compare`. The **[strategy lab](https://bscbai.github.io/token-wars/strategies.html)**
+numbers the CLI prints with `--compare`. **Copy comparison** produces a postable
+report plus a link that automatically reruns the same 100-match benchmark, and
+**Share comparison image** exports a 1200×630 card with all five win rates. The **[strategy lab](https://bscbai.github.io/token-wars/strategies.html)**
 page scores five reference policies on all five maps (100 matches each, run by the
 same simulator) and adds a head-to-head matrix, with one-click “load in sandbox”
 and “duel this bot” links. **Duel** takes a friend's share link, loads

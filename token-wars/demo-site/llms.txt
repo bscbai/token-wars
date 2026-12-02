@@ -28,8 +28,10 @@
   `{type:'shield'}`, `{type:'idle'}`.
 - Rules: 20 Hz state stream, 500 ms decision deadline, attack only within Manhattan
   distance 2, >10 invalid actions or 3 consecutive timeouts lose the match.
-- Share links: `sandbox.html#code=<compressed policy>` (yours) and
-  `#vs=<compressed policy>` (opponent). Nothing is uploaded; the policy never leaves the tab.
+- Share links: `sandbox.html#code=<compressed policy>` (yours),
+  `#vs=<compressed policy>` (opponent), and
+  `#code=<compressed policy>&map=<map id>&cmp=1` (auto-run the 100-match reference comparison).
+  Nothing is uploaded; the policy never leaves the tab.
 - Protocol reference: https://github.com/bscbai/token-wars/blob/main/token-wars/docs/bot-protocol.en.md
 - Ready-made bots: https://github.com/bscbai/token-wars/tree/main/token-wars/examples
   (Node heuristic, Python heuristic, LLM bots in Node and Python).

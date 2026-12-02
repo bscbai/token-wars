@@ -25,6 +25,7 @@ const {
 const { STRATEGIES, BALANCED, TURTLE } = require('../../shared/strategyCatalog');
 const { buildBadge } = require('../../shared/botBadge');
 const { combinePair, summarizeCompare } = require('../../shared/botCompare');
+const { buildCompareShareUrl, isCompareShare } = require('../../shared/compareShare');
 const { renderAgentSource, renderPythonAgentSource } = require('../../shared/agentTemplate');
 const { encodePolicy, decodePolicy } = require('../../shared/policyLink');
 
@@ -92,6 +93,13 @@ const I18N = {
     copyBadgePrompt: 'Copy this badge markdown',
     compare: 'Compare vs 5 bots',
     comparing: 'Playing 100 matches against the five reference bots…',
+    copyCompareResult: 'Copy comparison',
+    compareCopied: 'Comparison copied — post it, then challenge friends with the link.',
+    copyComparePrompt: 'Copy this comparison',
+    shareCompareImage: 'Share comparison image',
+    compareCardTitle: 'REFERENCE SHOWDOWN',
+    compareCardTagline: '100 matches · five reference bots · one decide(state)',
+    compareCardBeaten: 'REFERENCE BOTS BEATEN',
     shareDuelImage: 'Share duel card',
     duelCardTitle: 'BOT DUEL',
     duelWin: 'YOU WIN THE DUEL',
@@ -210,6 +218,13 @@ const I18N = {
     copyBadgePrompt: '复制此徽章 Markdown',
     compare: '对比五个参考 bot',
     comparing: '正在和五个参考 bot 各打 20 场…',
+    copyCompareResult: '复制对比战报',
+    compareCopied: '对比战报已复制——发出去，再带链接挑战朋友。',
+    copyComparePrompt: '复制此对比战报',
+    shareCompareImage: '生成对比战绩图',
+    compareCardTitle: '参考 BOT 对决',
+    compareCardTagline: '100 场对战 · 五个参考 bot · 一个 decide(state)',
+    compareCardBeaten: '击败参考 BOT',
     shareDuelImage: '生成对战图',
     duelCardTitle: 'BOT 对战',
     duelWin: '你赢下对战',
@@ -316,6 +331,12 @@ const FMT = {
     compareRow: (name, rate, wins, losses, draws) => ` · ${name}: ${rate}% (${wins}W-${losses}L${draws ? `-${draws}D` : ''})`,
     compareSummary: (beaten, total, hardest) => `Beat ${beaten}/${total} reference bots${hardest ? ` · hardest: ${hardest}` : ''}.`,
     compareFailed: (m) => `Compare failed: ${m}`,
+    comparePost: (map, rows, summary, hardest, url) => `Token Wars bot benchmark — ${map}, 100 matches:\n`
+      + rows.map((r) => f('compareRow', r.name, r.rate, r.aWins, r.bWins, r.draws)).join('\n') + '\n'
+      + f('compareSummary', summary.beaten, summary.total, hardest)
+      + (url ? `\nChallenge my policy: ${url}` : ''),
+    compareCardSub: (map) => `100 matches · ${map}`,
+    compareCardHardest: (name) => `Hardest: ${name}`,
     simAllHeader: (t) => `${t.matches} matches vs the gatekeeper (20 per map):`
       + ` ${t.wins}W / ${t.losses}L / ${t.draws}D`,
     simAllRow: (map, o) => ` · ${map}: ${o.wins}W / ${o.losses}L (${o.winRate}%)`,
@@ -369,6 +390,12 @@ const FMT = {
     compareRow: (name, rate, wins, losses, draws) => ` · ${name}：${rate}%（${wins}胜 ${losses}负${draws ? ` ${draws}平` : ''}）`,
     compareSummary: (beaten, total, hardest) => `赢过 ${beaten}/${total} 个参考 bot${hardest ? ` · 最难打：${hardest}` : ''}。`,
     compareFailed: (m) => `对比失败：${m}`,
+    comparePost: (map, rows, summary, hardest, url) => `Token Wars bot 基准——${map}，100 场对战：\n`
+      + rows.map((r) => f('compareRow', r.name, r.rate, r.aWins, r.bWins, r.draws)).join('\n') + '\n'
+      + f('compareSummary', summary.beaten, summary.total, hardest)
+      + (url ? `\n挑战我的策略：${url}` : ''),
+    compareCardSub: (map) => `100 场对战 · ${map}`,
+    compareCardHardest: (name) => `最难打：${name}`,
     simAllHeader: (t) => `${t.matches} 场对守门 AI（每图 20 场）：`
       + `${t.wins}胜 / ${t.losses}负 / ${t.draws}平`,
     simAllRow: (map, o) => ` · ${map}：${o.wins}胜 ${o.losses}负（${o.winRate}%）`,
@@ -555,6 +582,7 @@ let lastDuel = null;
 let lastDuelMeta = null; // { mapId, mapName }，对战图用
 let lastMulti = null;
 let lastSim = null; // Simulate 50 / 五图结果，用于生成基准图
+let lastCompare = null; // { code, map, rows, summary }，对比战报与分享图用
 let duelReplay = null; // { frames, idx, timer, map, out }，「看一场对战」逐帧回放
 let lastResult = null;
 let lastReasonKey = null;
@@ -956,8 +984,12 @@ function runCompare() {
   stop();
   ui.error.textContent = '';
   ui.compare.disabled = true;
+  ui.compareCopy.hidden = true;
+  ui.compareCard.hidden = true;
   ui.compareResult.textContent = t('comparing');
+  lastCompare = null;
   const map = selectedMap;
+  const code = normalizePolicyCode(ui.editor.value);
   setTimeout(() => {
     try {
       const rows = STRATEGIES.map((s) => {
@@ -968,9 +1000,12 @@ function runCompare() {
       });
       const summary = summarizeCompare(rows);
       const hardest = rows.find((r) => r.id === summary.hardestId);
+      lastCompare = { code, map, rows, summary };
       ui.compareResult.textContent = f('compareHeader', mapNameOf(map)) + '\n'
         + rows.map((r) => f('compareRow', r.name, r.rate, r.aWins, r.bWins, r.draws)).join('\n') + '\n'
         + f('compareSummary', summary.beaten, summary.total, hardest ? hardest.name : '');
+      ui.compareCopy.hidden = false;
+      ui.compareCard.hidden = false;
     } catch (err) {
       ui.error.textContent = f('compareFailed', err.message);
       ui.compareResult.textContent = '';
@@ -1298,6 +1333,129 @@ async function shareBenchCard() {
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file], text: t('benchTagline') });
+      ui.shareStatus.textContent = t('cardShared');
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  ui.shareStatus.textContent = t('cardSaved');
+}
+
+// --- 对比战报与分享图（100 场参考 bot 基准） ---------------------------------
+
+function compareShareUrl() {
+  if (!lastCompare) return '';
+  return buildCompareShareUrl(location.href, lastCompare.code, lastCompare.map.id);
+}
+
+async function copyCompareResult() {
+  if (!lastCompare) return;
+  const url = compareShareUrl();
+  const hardest = lastCompare.rows.find((r) => r.id === lastCompare.summary.hardestId);
+  const text = f('comparePost', mapNameOf(lastCompare.map), lastCompare.rows,
+    lastCompare.summary, hardest ? hardest.name : '', url);
+  try {
+    await navigator.clipboard.writeText(text);
+    ui.shareStatus.textContent = t('compareCopied');
+  } catch {
+    window.prompt(t('copyComparePrompt'), text);
+  }
+}
+
+function buildCompareCard() {
+  const mono = "'Courier New', ui-monospace, monospace";
+  const card = document.createElement('canvas');
+  card.width = 1200;
+  card.height = 630;
+  const ctx = card.getContext('2d');
+
+  ctx.fillStyle = '#06060f';
+  ctx.fillRect(0, 0, 1200, 630);
+  ctx.strokeStyle = 'rgba(0,255,136,0.06)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 40; x < 1200; x += 40) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, 630); }
+  for (let y = 40; y < 630; y += 40) { ctx.moveTo(0, y + 0.5); ctx.lineTo(1200, y + 0.5); }
+  ctx.stroke();
+
+  ctx.fillStyle = '#00ff88';
+  ctx.font = `22px ${mono}`;
+  ctx.fillText('▚ TOKEN WARS', 60, 92);
+  ctx.strokeStyle = 'rgba(0,255,136,0.35)';
+  ctx.beginPath();
+  ctx.moveTo(60, 112);
+  ctx.lineTo(300, 112);
+  ctx.stroke();
+  ctx.fillStyle = '#88aaff';
+  ctx.font = `22px ${mono}`;
+  ctx.textAlign = 'right';
+  ctx.fillText(t('compareCardTitle'), 1140, 92);
+  ctx.textAlign = 'left';
+
+  ctx.fillStyle = '#5f7a71';
+  ctx.font = `18px ${mono}`;
+  ctx.fillText(t('compareCardBeaten'), 60, 170);
+  ctx.fillStyle = '#00ff88';
+  ctx.font = `bold 112px ${mono}`;
+  ctx.fillText(`${lastCompare.summary.beaten}/${lastCompare.summary.total}`, 60, 282);
+
+  const sub = f('compareCardSub', mapNameOf(lastCompare.map));
+  ctx.fillStyle = '#8fb3a5';
+  ctx.font = `${fitText(ctx, sub, 560, 24)}px ${mono}`;
+  ctx.fillText(sub, 60, 338);
+  const hardest = lastCompare.rows.find((r) => r.id === lastCompare.summary.hardestId);
+  if (hardest) {
+    const label = f('compareCardHardest', hardest.name);
+    ctx.fillStyle = '#cfe8dd';
+    ctx.font = `${fitText(ctx, label, 560, 26)}px ${mono}`;
+    ctx.fillText(label, 60, 390);
+  }
+
+  lastCompare.rows.forEach((row, i) => {
+    const y = 196 + i * 62;
+    ctx.fillStyle = '#8fb3a5';
+    ctx.font = `${fitText(ctx, row.name, 180, 18)}px ${mono}`;
+    ctx.fillText(row.name, 680, y + 14);
+    ctx.fillStyle = '#0a1520';
+    ctx.fillRect(880, y, 220, 16);
+    ctx.strokeStyle = '#1b2a24';
+    ctx.strokeRect(880.5, y + 0.5, 219, 15);
+    ctx.fillStyle = row.rate > 50 ? '#00ff88' : '#ff4466';
+    ctx.fillRect(880, y, Math.max(2, Math.round(220 * row.rate / 100)), 16);
+    ctx.fillStyle = '#cfe8dd';
+    ctx.font = `18px ${mono}`;
+    ctx.fillText(`${row.rate}%`, 1112, y + 14);
+  });
+
+  ctx.strokeStyle = 'rgba(0,255,136,0.2)';
+  ctx.beginPath();
+  ctx.moveTo(60, 500);
+  ctx.lineTo(1140, 500);
+  ctx.stroke();
+  ctx.fillStyle = '#8fb3a5';
+  ctx.font = `20px ${mono}`;
+  ctx.fillText(t('compareCardTagline'), 60, 536);
+  ctx.fillStyle = '#00aa77';
+  ctx.font = `22px ${mono}`;
+  ctx.fillText('bscbai.github.io/token-wars/sandbox.html', 60, 580);
+  return card;
+}
+
+async function shareCompareCard() {
+  if (!lastCompare) return;
+  const blob = await new Promise((resolve) => buildCompareCard().toBlob(resolve, 'image/png'));
+  if (!blob) return;
+  const file = new File([blob], `token-wars-compare-${lastCompare.map.id}-${lastCompare.summary.beaten}of${lastCompare.summary.total}.png`, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], text: t('compareCardTagline') });
       ui.shareStatus.textContent = t('cardShared');
       return;
     } catch (e) {
@@ -1846,6 +2004,8 @@ function boot() {
     badge: $('badge'),
     compare: $('compare'),
     compareResult: $('compareResult'),
+    compareCopy: $('compareCopy'),
+    compareCard: $('compareCard'),
     llm: $('llm'),
     simResult: $('simResult'),
     shareStatus: $('shareStatus'),
@@ -1920,7 +2080,10 @@ function boot() {
     ui.simResult.textContent = '';
     ui.shareCard.hidden = true;
     ui.badge.disabled = true;
+    lastCompare = null;
     ui.compareResult.textContent = '';
+    ui.compareCopy.hidden = true;
+    ui.compareCard.hidden = true;
   });
   ui.run.addEventListener('click', () => {
     // 手动运行 = 自由对局，退出阶梯档位的加成
@@ -1940,6 +2103,8 @@ function boot() {
   ui.shareCard.addEventListener('click', shareBenchCard);
   ui.badge.addEventListener('click', copyBadge);
   ui.compare.addEventListener('click', runCompare);
+  ui.compareCopy.addEventListener('click', copyCompareResult);
+  ui.compareCard.addEventListener('click', shareCompareCard);
   ui.llm.addEventListener('click', copyLlmPrompt);
   ui.duelRun.addEventListener('click', runDuel);
   ui.duelAll.addEventListener('click', runDuelAll);
@@ -2008,11 +2173,15 @@ function boot() {
   draw();
   updateHud();
 
-  // 打开页面即跑一次默认策略，先看到效果再改代码
-  start();
+  // 打开页面即跑一次默认策略，先看到效果再改代码；对比分享链接直接跑基准
+  if (isCompareShare(location.hash)) {
+    setTimeout(runCompare, 120);
+  } else {
+    start();
+  }
 
   // ?daily=1：直接用今天的图与规则评估当前策略（分享「今天的 bot 挑战」用）
-  if (new URLSearchParams(location.search).get('daily') === '1') {
+  if (!isCompareShare(location.hash) && new URLSearchParams(location.search).get('daily') === '1') {
     setTimeout(runDaily, 120);
   }
 }

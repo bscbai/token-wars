@@ -99,6 +99,7 @@
   },
   "shareLinks": {
     "policy": "https://bscbai.github.io/token-wars/sandbox.html#code=<compressed policy>",
-    "opponent": "https://bscbai.github.io/token-wars/sandbox.html#vs=<compressed policy>"
+    "opponent": "https://bscbai.github.io/token-wars/sandbox.html#vs=<compressed policy>",
+    "compare": "https://bscbai.github.io/token-wars/sandbox.html#code=<compressed policy>&map=<map id>&cmp=1"
   }
 }

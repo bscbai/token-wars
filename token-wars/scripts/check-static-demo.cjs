@@ -94,7 +94,7 @@ if (!fs.existsSync(path.join(OUT, 'llms.txt'))) {
   const llms = read('llms.txt');
   for (const needle of [
     '/play.html', '/sandbox.html', '/quickstart.html', '/strategies.html',
-    'decide(state)', 'bot-protocol', 'MIT',
+    'decide(state)', 'bot-protocol', 'MIT', 'cmp=1',
   ]) {
     if (!llms.includes(needle)) problems.push(`llms.txt 缺少 ${needle}`);
   }
@@ -114,6 +114,7 @@ if (!fs.existsSync(path.join(OUT, 'bot-protocol.json'))) {
     if (!Array.isArray(contract.actions) || contract.actions.length !== 5) problems.push('bot-protocol.json 动作应为 5 种');
     if (!Array.isArray(contract.skills) || contract.skills.length < 3) problems.push('bot-protocol.json 技能列表缺失');
     if (!contract.links || !contract.links.sandbox) problems.push('bot-protocol.json 缺少 sandbox 链接');
+    if (!contract.shareLinks || !contract.shareLinks.compare || !contract.shareLinks.compare.includes('cmp=1')) problems.push('bot-protocol.json 缺少对比分享格式');
   }
 }
 
