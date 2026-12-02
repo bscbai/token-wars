@@ -29,12 +29,14 @@
 - Rules: 20 Hz state stream, 500 ms decision deadline, attack only within Manhattan
   distance 2, >10 invalid actions or 3 consecutive timeouts lose the match.
 - Share links: `sandbox.html#code=<compressed policy>` (yours),
-  `#vs=<compressed policy>` (opponent), and
+  `#vs=<compressed policy>` (opponent),
+  `#code=<compressed policy>&vs=<compressed policy>&map=<map id>&duel=1`
+  (auto-run 50 spawn-balanced matches), and
   `#code=<compressed policy>&map=<map id>&cmp=1` (auto-run the 100-match reference comparison).
   Nothing is uploaded; the policy never leaves the tab. The editor autosaves a
   local draft (code plus selected map) and restores it on reload. Simulate 50 also
   keeps the latest 12 benchmark versions locally (code, map and score) with
-  restore, share and delete controls.
+  restore, share, delete and duel-current controls.
 - Protocol reference: https://github.com/bscbai/token-wars/blob/main/token-wars/docs/bot-protocol.en.md
 - Ready-made bots: https://github.com/bscbai/token-wars/tree/main/token-wars/examples
   (Node heuristic, Python heuristic, LLM bots in Node and Python).

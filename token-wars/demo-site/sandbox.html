@@ -237,7 +237,7 @@
       <div id="error"></div>
       <details class="history">
         <summary data-i18n="historyTitle">Benchmark history</summary>
-        <p class="history-note" data-i18n-html="historyNote">Every Simulate 50 run saves a local version with its code, map and score. Restore a stronger policy or share it — the latest 12 runs stay in this browser.</p>
+        <p class="history-note" data-i18n-html="historyNote">Every Simulate 50 run saves a local version with its code, map and score. Restore or share it, or duel your current code against any saved version — the latest 12 runs stay in this browser.</p>
         <div id="historyList" class="history-list"></div>
         <div class="controls"><button id="historyClear" type="button" data-i18n="historyClear" disabled>Clear history</button></div>
         <div id="historyStatus" role="status" aria-live="polite"></div>
@@ -256,11 +256,12 @@
       </div>
 
       <details class="duel">
-        <summary data-i18n="duelTitle">Duel another policy (50 matches)</summary>
+        <summary data-i18n="duelTitle">Duel another policy (50 spawn-balanced matches)</summary>
         <p class="note" style="margin-top:8px" data-i18n-html="duelNote">
           Paste a friend's share link — a solo link (<code>#code=…</code>) or a duel
-          link — to load their policy, then duel offline. Nothing is uploaded.
-          <b>Copy result</b> gives a postable summary plus the duel link.
+          link — to load their policy, then duel offline. Each side gets 25 first spawns
+          and 25 second spawns. Shared result links run the duel automatically. Nothing is uploaded.
+          <b>Copy result</b> gives a postable summary plus the auto-running duel link.
         </p>
         <div class="duel-link">
           <input id="duelLink" placeholder="https://bscbai.github.io/token-wars/sandbox.html#code=…" data-i18n-placeholder="duelPlaceholder">

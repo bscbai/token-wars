@@ -414,7 +414,46 @@ function simulateMatchesBetween(policyA, policyB, options = {}) {
   return out;
 }
 
+/**
+ * spawn-balanced 批量对战：双方各执先手/后手一半场次，消除出生点优势。
+ * 奇数场次时 A 多执先手一次；沙盒常用的 50/20 场均为偶数。
+ */
+function simulateMatchesBetweenBalanced(policyA, policyB, options = {}) {
+  const count = Math.max(1, Math.min(200, options.count || 50));
+  const aFirst = Math.ceil(count / 2);
+  const bFirst = count - aFirst;
+  const forward = simulateMatchesBetween(policyA, policyB, { ...options, count: aFirst });
+  const reverse = simulateMatchesBetween(policyB, policyA, { ...options, count: bFirst });
+  const mergeReasons = (a, b) => {
+    const merged = { ...a };
+    for (const [code, n] of Object.entries(b || {})) merged[code] = (merged[code] || 0) + n;
+    return merged;
+  };
+  const out = {
+    matches: count,
+    aWins: forward.aWins + reverse.bWins,
+    bWins: forward.bWins + reverse.aWins,
+    draws: forward.draws + reverse.draws,
+    avgTicks: Math.round((forward.avgTicks * aFirst + reverse.avgTicks * bFirst) / count),
+    aInvalid: forward.aInvalid + reverse.bInvalid,
+    bInvalid: forward.bInvalid + reverse.aInvalid,
+    aTimeouts: forward.aTimeouts + reverse.bTimeouts,
+    bTimeouts: forward.bTimeouts + reverse.aTimeouts,
+    aErrors: forward.aErrors + reverse.bErrors,
+    bErrors: forward.bErrors + reverse.aErrors,
+    winRateA: 0,
+    winRateB: 0,
+    wallMs: forward.wallMs + reverse.wallMs,
+    aInvalidReasons: mergeReasons(forward.aInvalidReasons, reverse.bInvalidReasons),
+    bInvalidReasons: mergeReasons(forward.bInvalidReasons, reverse.aInvalidReasons),
+    spawnSplit: { aFirst, bFirst },
+  };
+  out.winRateA = Math.round((out.aWins / count) * 100);
+  out.winRateB = Math.round((out.bWins / count) * 100);
+  return out;
+}
+
 module.exports = {
   simulateMatch, simulateMatches, simulateDuel, simulateMatchesBetween,
-  applySimRules, DEFAULT_MAP,
+  simulateMatchesBetweenBalanced, applySimRules, DEFAULT_MAP,
 };

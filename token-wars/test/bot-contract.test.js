@@ -43,6 +43,7 @@ describe('机器可读 bot 契约', () => {
     expect(contract.links.llms).toBe('https://example.test/llms.txt');
     expect(contract.shareLinks.policy).toContain('#code=');
     expect(contract.shareLinks.opponent).toContain('#vs=');
+    expect(contract.shareLinks.duel).toContain('&duel=1');
     expect(contract.shareLinks.compare).toContain('&cmp=1');
     expect(buildBotContract().links).toBeUndefined();
   });

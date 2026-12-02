@@ -99,7 +99,7 @@ if (!fs.existsSync(path.join(OUT, 'llms.txt'))) {
   const llms = read('llms.txt');
   for (const needle of [
     '/play.html', '/sandbox.html', '/quickstart.html', '/strategies.html',
-    'decide(state)', 'bot-protocol', 'MIT', 'cmp=1', 'local draft', 'benchmark versions',
+    'decide(state)', 'bot-protocol', 'MIT', 'cmp=1', 'duel=1', 'spawn-balanced', 'local draft', 'benchmark versions',
   ]) {
     if (!llms.includes(needle)) problems.push(`llms.txt 缺少 ${needle}`);
   }
@@ -120,6 +120,7 @@ if (!fs.existsSync(path.join(OUT, 'bot-protocol.json'))) {
     if (!Array.isArray(contract.skills) || contract.skills.length < 3) problems.push('bot-protocol.json 技能列表缺失');
     if (!contract.links || !contract.links.sandbox) problems.push('bot-protocol.json 缺少 sandbox 链接');
     if (!contract.shareLinks || !contract.shareLinks.compare || !contract.shareLinks.compare.includes('cmp=1')) problems.push('bot-protocol.json 缺少对比分享格式');
+    if (!contract.shareLinks || !contract.shareLinks.duel || !contract.shareLinks.duel.includes('duel=1')) problems.push('bot-protocol.json 缺少自动对战分享格式');
   }
 }
 

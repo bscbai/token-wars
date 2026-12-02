@@ -188,17 +188,19 @@ entirely in the browser. A step-by-step
 covers the state shape, legal actions and the four match-losing pitfalls.
 Share a policy as a link (LZ-compressed into the URL
 hash — about 40% shorter than plain base64), **simulate 50 matches** to get a win rate, **duel a friend** by pasting
-their share link (50 offline matches, both sides' invalid/timeout counts), or
+their share link (50 offline matches split 25/25 across spawn sides, both sides'
+invalid/timeout counts), or
 export it as a runnable Node or Python bot for a real arena (the Python export
 ships a playable default policy). After a duel, **Copy result**
-gives a ready-to-post line ("you 34W / them 12W / 4D …") plus the duel link, and
+gives a ready-to-post line ("you 34W / them 12W / 4D …") plus an auto-running duel link, and
 **Share duel card** exports both win rates as a 1200×630 PNG. **Watch one duel**
 replays a single match tick by tick on the board (pause / resume / replay).
 The page is bilingual — header toggle or `?lang=zh` — and Chinese browsers
 default to 中文. **Simulate 50 / Duel 50** can run on any of the five arena
 maps, and duel links encode the map so a challenge replays the same terrain.
-**Duel all 5 maps** runs 20 matches per map and shows a per-map win-rate table,
-which makes generalization gaps obvious.
+**Duel all 5 maps** runs 20 spawn-balanced matches per map and shows a per-map
+win-rate table, which makes generalization gaps obvious. Benchmark history also
+offers **Duel current** for a direct regression check against any saved iteration.
 After a match, **Decision trace** lists every tick's action and HP, and
 **Download trace JSON** exports map + policy + result + ticks for offline analysis.
 **Copy LLM prompt** copies the full spec (state shape, legal actions, timeout

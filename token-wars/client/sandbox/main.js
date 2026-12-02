@@ -17,7 +17,7 @@ const { AIAgent } = require('../../server/models/AIAgent');
 const BuiltinBrain = require('../../server/game/BuiltinBrain');
 const { executeAgentAction } = require('../../server/game/agentActionRules');
 const { validateActionMessage } = require('../../server/game/BotProtocol');
-const { simulateMatches, simulateMatchesBetween, simulateDuel, applySimRules } = require('../../server/game/agentSimulator');
+const { simulateMatches, simulateMatchesBetweenBalanced, simulateDuel, applySimRules } = require('../../server/game/agentSimulator');
 const { AI_MAPS } = require('../../shared/arenaMaps');
 const {
   LADDER, LADDER_STORAGE_KEY, tierById, isTierUnlocked, nextTier,
@@ -26,6 +26,7 @@ const { STRATEGIES, BALANCED, TURTLE } = require('../../shared/strategyCatalog')
 const { buildBadge } = require('../../shared/botBadge');
 const { combinePair, summarizeCompare } = require('../../shared/botCompare');
 const { buildCompareShareUrl, isCompareShare } = require('../../shared/compareShare');
+const { buildDuelShareUrl, isDuelShare } = require('../../shared/duelShare');
 const { readDraft, writeDraft } = require('../../shared/sandboxDraft');
 const { readRuns, saveRuns, recordRun, removeRun } = require('../../shared/sandboxRuns');
 const { renderAgentSource, renderPythonAgentSource } = require('../../shared/agentTemplate');
@@ -86,7 +87,7 @@ const I18N = {
     draftRestored: 'Local draft restored — pick up where you left off.',
     draftFailed: 'Local draft unavailable (storage blocked or full).',
     historyTitle: 'Benchmark history',
-    historyNote: 'Every Simulate 50 run saves a local version with its code, map and score. Restore a stronger policy or share it — the latest 12 runs stay in this browser.',
+    historyNote: 'Every Simulate 50 run saves a local version with its code, map and score. Restore or share it, or duel your current code against any saved version — the latest 12 runs stay in this browser.',
     historyEmpty: 'No saved runs yet — click Simulate 50 to record your first version.',
     historyBest: 'BEST',
     historyClear: 'Clear history',
@@ -94,6 +95,7 @@ const I18N = {
     historyDeleteConfirm: 'Delete this benchmark version?',
     historyRestore: 'Restore',
     historyShare: 'Share version',
+    historyDuel: 'Duel current',
     historyDelete: 'Delete',
     historySaved: 'Benchmark saved to local history.',
     historySaveFailed: 'Benchmark history unavailable (storage blocked or full).',
@@ -161,17 +163,18 @@ const I18N = {
       <b>Simulate 50</b> runs the same rules headlessly and reports win rate,
       invalid actions, timeouts and decision time — tune the policy, then export.
       <b>Copy LLM prompt</b> copies this whole spec, so you can ask ChatGPT or Claude for a policy and paste the code back.`,
-    duelTitle: 'Duel another policy (50 matches)',
+    duelTitle: 'Duel another policy (50 spawn-balanced matches)',
     duelNote: `Paste a friend's share link — a solo link (<code>#code=…</code>) or a duel
-      link — to load their policy, then duel offline. Nothing is uploaded.
-      <b>Copy result</b> gives a postable summary plus the duel link.`,
+      link — to load their policy, then duel offline. Each side gets 25 first spawns
+      and 25 second spawns. Shared result links run the duel automatically. Nothing is uploaded.
+      <b>Copy result</b> gives a postable summary plus the auto-running duel link.`,
     duelPlaceholder: 'https://bscbai.github.io/token-wars/sandbox.html#code=…',
     load: 'Load',
     copyDuelLink: 'Copy duel link',
     opponentAria: 'opponent code',
     duelRun: 'Duel 50',
     duelAll: 'Duel all 5 maps',
-    duelingAll: 'Dueling all 5 maps (20 matches each)…',
+    duelingAll: 'Dueling all 5 maps (20 spawn-balanced matches each)…',
     copyResult: 'Copy result',
     footerPlay: 'Play as a human',
     footerDaily: 'Daily challenge',
@@ -204,7 +207,7 @@ const I18N = {
     decodeFail: 'Could not decode an opponent policy from that link.',
     opponentLoaded: 'Opponent loaded — click "Duel 50".',
     bothLoaded: 'Both policies loaded from the link — click "Duel 50".',
-    duelLinkCopied: 'Duel link copied — it opens both policies.',
+    duelLinkCopied: 'Duel link copied — it opens both policies and runs 50 spawn-balanced matches.',
     copyDuelPrompt: 'Copy this duel link',
     needDuel: 'Run a duel first — then this copies a postable result.',
     dueling: 'Dueling 50 matches…',
@@ -234,7 +237,7 @@ const I18N = {
     draftRestored: '已恢复本地草稿——可以从上次停下的地方继续。',
     draftFailed: '本地草稿不可用（存储被禁用或空间已满）。',
     historyTitle: '基准历史',
-    historyNote: '每次模拟 50 场都会在本地保存代码、地图和战绩。可以恢复更强版本或直接分享——这台浏览器最多保留最近 12 条。',
+    historyNote: '每次模拟 50 场都会在本地保存代码、地图和战绩。可以恢复、分享，或让当前代码与任意历史版本直接对战——这台浏览器最多保留最近 12 条。',
     historyEmpty: '还没有历史记录——点「模拟 50 场」保存第一个版本。',
     historyBest: '最佳',
     historyClear: '清空历史',
@@ -242,6 +245,7 @@ const I18N = {
     historyDeleteConfirm: '删除这条基准版本？',
     historyRestore: '恢复',
     historyShare: '分享版本',
+    historyDuel: '与当前版本对战',
     historyDelete: '删除',
     historySaved: '基准已保存到本地历史。',
     historySaveFailed: '基准历史不可用（存储被禁用或空间已满）。',
@@ -308,16 +312,17 @@ const I18N = {
       策略（你的 JS 策略会以注释形式保留，方便改写）；
       <b>模拟 50 场</b> 用同一套规则无渲染跑 50 场，报告胜率、非法动作、超时与决策耗时——调好再导出。
       <b>复制 LLM 提示词</b> 会把整套说明复制走，可直接让 ChatGPT / Claude 写策略，再把代码粘回来。`,
-    duelTitle: '与其他策略对战（50 场）',
-    duelNote: `粘贴朋友的分享链接——单策略链接（<code>#code=…</code>）或对战链接——载入对方策略后离线对战，
-      不上传任何内容。<b>复制战绩</b> 生成可直接发帖的摘要和链接。`,
+    duelTitle: '与其他策略对战（50 场 · 出生点平衡）',
+    duelNote: `粘贴朋友的分享链接——单策略链接（<code>#code=…</code>）或对战链接——载入对方策略后离线对战。
+      双方各执 25 次先手出生、25 次后手出生；分享的结果链接会自动开始对战，不上传任何内容。
+      <b>复制战绩</b> 生成可直接发帖的摘要和自动对战链接。`,
     duelPlaceholder: 'https://bscbai.github.io/token-wars/sandbox.html#code=…',
     load: '载入',
     copyDuelLink: '复制对战链接',
     opponentAria: '对手代码',
     duelRun: '对战 50 场',
     duelAll: '全地图对战',
-    duelingAll: '正在跑 5 张地图（每图 20 场）…',
+    duelingAll: '正在跑 5 张地图（每图 20 场出生点平衡对战）…',
     copyResult: '复制战绩',
     footerPlay: '亲自试玩',
     footerDaily: '每日挑战',
@@ -350,7 +355,7 @@ const I18N = {
     decodeFail: '无法从该链接解析出对手策略。',
     opponentLoaded: '对手已载入——点击“对战 50 场”。',
     bothLoaded: '已从链接载入双方策略——点击“对战 50 场”。',
-    duelLinkCopied: '对战链接已复制——打开即可载入双方策略。',
+    duelLinkCopied: '对战链接已复制——打开即载入双方并自动跑 50 场出生点平衡对战。',
     copyDuelPrompt: '复制此对战链接',
     needDuel: '先跑一场对战，再复制战绩。',
     dueling: '正在对战 50 场…',
@@ -390,7 +395,7 @@ const FMT = {
       + ` ${t.wins}W / ${t.losses}L / ${t.draws}D`,
     simAllRow: (map, o) => ` · ${map}: ${o.wins}W / ${o.losses}L (${o.winRate}%)`,
     dailyPrefix: (n, map, mut) => `Daily #${n} · ${map} · ${mut}`,
-    duelCardSub: (n, map) => `${n} headless matches · ${map}`,
+    duelCardSub: (n, map) => `${n} spawn-balanced matches · ${map}`,
     duelCardRecord: (o) => `you ${o.aWins}W · them ${o.bWins}W · ${o.draws}D`,
     duelCardStats: (o) => `avg ${o.avgTicks} ticks · invalid ${o.aInvalid} vs ${o.bInvalid}`
       + ` · timeouts ${o.aTimeouts} vs ${o.bTimeouts}`,
@@ -405,9 +410,10 @@ const FMT = {
       + ` (${o.winRateA}% vs ${o.winRateB}%) · avg ${o.avgTicks} ticks`
       + ` · your invalid ${o.aInvalid} / timeouts ${o.aTimeouts}`
       + ` · their invalid ${o.bInvalid} / timeouts ${o.bTimeouts}`
+      + ` · spawns ${o.spawnSplit.aFirst}/${o.spawnSplit.bFirst}`
       + ` · map ${map} · ${o.wallMs}ms`,
     duelFailed: (m) => `Duel failed: ${m}`,
-    duelPost: (o, url, map) => `Token Wars duel — 50 headless matches, my decide(state) vs a friend's:`
+    duelPost: (o, url, map) => `Token Wars duel — 50 spawn-balanced matches, my decide(state) vs a friend's:`
       + ` you ${o.aWins}W / them ${o.bWins}W / ${o.draws}D`
       + ` (${o.winRateA}% vs ${o.winRateB}%), avg ${o.avgTicks} ticks on ${map}.`
       + (url ? ` Beat it: ${url}` : ''),
@@ -450,7 +456,7 @@ const FMT = {
       + `${t.wins}胜 / ${t.losses}负 / ${t.draws}平`,
     simAllRow: (map, o) => ` · ${map}：${o.wins}胜 ${o.losses}负（${o.winRate}%）`,
     dailyPrefix: (n, map, mut) => `每日挑战 #${n} · ${map} · ${mut}`,
-    duelCardSub: (n, map) => `${n} 场无渲染对局 · ${map}`,
+    duelCardSub: (n, map) => `${n} 场出生点平衡对战 · ${map}`,
     duelCardRecord: (o) => `你 ${o.aWins}胜 · 对方 ${o.bWins}胜 · ${o.draws}平`,
     duelCardStats: (o) => `平均 ${o.avgTicks} tick · 非法 ${o.aInvalid} vs ${o.bInvalid}`
       + ` · 超时 ${o.aTimeouts} vs ${o.bTimeouts}`,
@@ -465,9 +471,10 @@ const FMT = {
       + `（${o.winRateA}% vs ${o.winRateB}%）· 平均 ${o.avgTicks} tick`
       + ` · 你 非法 ${o.aInvalid} / 超时 ${o.aTimeouts}`
       + ` · 对方 非法 ${o.bInvalid} / 超时 ${o.bTimeouts}`
+      + ` · 先手 ${o.spawnSplit.aFirst}/${o.spawnSplit.bFirst}`
       + ` · 地图 ${map} · 总耗时 ${o.wallMs}ms`,
     duelFailed: (m) => `对战失败：${m}`,
-    duelPost: (o, url, map) => `Token Wars 对战——50 场无渲染对局，我的 decide(state) vs 朋友的：`
+    duelPost: (o, url, map) => `Token Wars 对战——50 场出生点平衡对战，我的 decide(state) vs 朋友的：`
       + ` 我 ${o.aWins}胜 / 对方 ${o.bWins}胜 / ${o.draws}平`
       + `（${o.winRateA}% vs ${o.winRateB}%），${map}，平均 ${o.avgTicks} tick。`
       + (url ? ` 来挑战：${url}` : ''),
@@ -764,6 +771,7 @@ function renderHistory() {
     };
     action('historyRestore', () => restoreRun(run.id));
     action('historyShare', () => shareRun(run));
+    action('historyDuel', () => duelHistoryRun(run));
     action('historyDelete', () => deleteRun(run.id));
     item.append(head, meta, actions);
     ui.historyList.appendChild(item);
@@ -798,6 +806,17 @@ function restoreRun(id) {
   setHistoryStatus('historyRestored');
   renderHistory();
   ui.editor.focus();
+}
+
+function duelHistoryRun(run) {
+  if (!run) return;
+  ui.mapSelect.value = run.mapId;
+  ui.mapSelect.dispatchEvent(new Event('change'));
+  ui.opponentEditor.value = run.code;
+  const panel = ui.duelResult.closest('details.duel');
+  if (panel) panel.open = true;
+  if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  runDuel();
 }
 
 async function shareRun(run) {
@@ -1857,7 +1876,7 @@ function duelUrl() {
   const code = normalizePolicyCode(ui.editor.value);
   const opp = normalizePolicyCode(ui.opponentEditor.value);
   if (code.length + opp.length > MAX_HASH_CHARS) return null;
-  return `${location.href.split('#')[0]}#code=${encodePolicy(code)}&vs=${encodePolicy(opp)}&map=${selectedMap.id}`;
+  return buildDuelShareUrl(location.href, code, opp, selectedMap.id);
 }
 
 function copyDuelLink() {
@@ -1908,7 +1927,7 @@ function runDuel() {
   const mapName = mapLabel();
   setTimeout(() => {
     try {
-      const out = simulateMatchesBetween(mine, theirs, { count: 50, map });
+      const out = simulateMatchesBetweenBalanced(mine, theirs, { count: 50, map });
       lastDuel = out;
       lastDuelMeta = { mapId: map.id, mapName };
       ui.duelCard.hidden = false;
@@ -2079,7 +2098,7 @@ function runDuelAll() {
       const per = 20;
       const rows = MAP_LIST.map((m) => ({
         map: m,
-        out: simulateMatchesBetween(mine, theirs, { count: per, map: m }),
+        out: simulateMatchesBetweenBalanced(mine, theirs, { count: per, map: m }),
       }));
       const total = rows.reduce((acc, { out }) => {
         acc.matches += out.matches;
@@ -2424,15 +2443,19 @@ function boot() {
   draw();
   updateHud();
 
-  // 打开页面即跑一次默认策略，先看到效果再改代码；对比分享链接直接跑基准
+  // 打开页面即跑一次默认策略；对比/对战分享链接直接跑对应基准
+  const autoDuel = !!sharedOpponent && isDuelShare(location.hash);
   if (isCompareShare(location.hash)) {
     setTimeout(runCompare, 120);
+  } else if (autoDuel) {
+    setTimeout(runDuel, 120);
   } else {
     start();
   }
 
   // ?daily=1：直接用今天的图与规则评估当前策略（分享「今天的 bot 挑战」用）
-  if (!isCompareShare(location.hash) && new URLSearchParams(location.search).get('daily') === '1') {
+  if (!isCompareShare(location.hash) && !autoDuel
+      && new URLSearchParams(location.search).get('daily') === '1') {
     setTimeout(runDaily, 120);
   }
 }

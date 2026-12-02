@@ -60,6 +60,7 @@ function buildBotContract(options = {}) {
     contract.shareLinks = {
       policy: `${origin}/sandbox.html#code=<compressed policy>`,
       opponent: `${origin}/sandbox.html#vs=<compressed policy>`,
+      duel: `${origin}/sandbox.html#code=<compressed policy>&vs=<compressed policy>&map=<map id>&duel=1`,
       compare: `${origin}/sandbox.html#code=<compressed policy>&map=<map id>&cmp=1`,
     };
   }

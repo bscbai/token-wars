@@ -5,7 +5,8 @@
  */
 
 const {
-  simulateMatch, simulateMatches, simulateDuel, simulateMatchesBetween, applySimRules,
+  simulateMatch, simulateMatches, simulateDuel, simulateMatchesBetween,
+  simulateMatchesBetweenBalanced, applySimRules,
 } = require('../server/game/agentSimulator');
 const sample = require('../examples/sample-bot-node/decide');
 
@@ -151,6 +152,32 @@ describe('simulateMatchesBetween', () => {
     expect(out.aWins + out.bWins + out.draws).toBe(2);
     expect(out.bInvalid).toBeGreaterThan(10);
     expect(out.winRateA + out.winRateB).toBeLessThanOrEqual(100);
+  });
+});
+
+describe('simulateMatchesBetweenBalanced', () => {
+  it('50 场时双方各执 25 次先手，并完整汇总胜负', () => {
+    const out = simulateMatchesBetweenBalanced(idle, invalid, { count: 50 });
+    expect(out.matches).toBe(50);
+    expect(out.spawnSplit).toEqual({ aFirst: 25, bFirst: 25 });
+    expect(out.aWins + out.bWins + out.draws).toBe(50);
+    expect(out.winRateA).toBe(Math.round((out.aWins / 50) * 100));
+    expect(out.winRateB).toBe(Math.round((out.bWins / 50) * 100));
+  });
+
+  it('奇数场次时 A 多执一次先手', () => {
+    const out = simulateMatchesBetweenBalanced(idle, idle, { count: 5 });
+    expect(out.spawnSplit).toEqual({ aFirst: 3, bFirst: 2 });
+    expect(out.matches).toBe(5);
+    expect(out.draws).toBe(5);
+  });
+
+  it('换边后非法动作与原因仍归回原策略', () => {
+    const out = simulateMatchesBetweenBalanced(invalid, idle, { count: 4 });
+    expect(out.aInvalid).toBeGreaterThan(40);
+    expect(out.bInvalid).toBe(0);
+    expect(out.aInvalidReasons.invalid_action_type).toBeGreaterThan(40);
+    expect(out.bInvalidReasons.invalid_action_type).toBeUndefined();
   });
 });
 

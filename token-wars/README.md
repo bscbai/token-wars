@@ -153,8 +153,9 @@ tune the policy before exporting — when an action is rejected it also says
 **why** (e.g. `out_of_range ×550`, `unknown action type: teleport`), which is
 the fastest way to fix LLM-written code. The CLI prints the same `why:` line.
 Each successful **Simulate 50** also saves a **Benchmark history** entry with the
-exact code, map and score. Restore an earlier version, share it with a link, or
-delete it; the best win rate is marked and the latest 12 runs stay in your browser.
+exact code, map and score. Restore an earlier version, share it with a link,
+delete it, or **Duel current** to test the code in your editor against that saved
+version; the best win rate is marked and the latest 12 runs stay in your browser.
 A **Gatekeeper ladder** adds five escalating tiers (shielded AI, +25%/+50% attack,
 60–80 HP handicaps) on five different maps — beat a tier to unlock the next,
 progress stays in your browser, and `sandbox.html?ladder=blackout` links someone
@@ -166,8 +167,9 @@ report plus a link that automatically reruns the same 100-match benchmark, and
 page scores five reference policies on all five maps (100 matches each, run by the
 same simulator) and adds a head-to-head matrix, with one-click “load in sandbox”
 and “duel this bot” links. **Duel** takes a friend's share link, loads
-their policy and plays 50 offline matches — no accounts, no server — then
-**Copy result** gives you a postable summary plus the duel link, and
+their policy and plays 50 offline matches — no accounts, no server — with 25
+matches per spawn side so first-spawn advantage cannot skew the result. **Copy
+result** gives you a postable summary plus an auto-running duel link, and
 **Share duel card** exports both win rates as a 1200×630 PNG. **Watch one
 duel** replays a single match tick by tick on the board, with pause/resume. The whole page
 switches between English and 中文 (header toggle or `?lang=zh`), and
