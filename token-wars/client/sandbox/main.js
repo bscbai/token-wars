@@ -26,7 +26,7 @@ const { STRATEGIES, BALANCED, TURTLE } = require('../../shared/strategyCatalog')
 const { buildBadge } = require('../../shared/botBadge');
 const { combinePair, summarizeCompare } = require('../../shared/botCompare');
 const { buildCompareShareUrl, isCompareShare } = require('../../shared/compareShare');
-const { buildDuelShareUrl, isDuelShare } = require('../../shared/duelShare');
+const { buildDuelShareUrl, isDuelShare, buildChallengeShareUrl, isChallengeShare } = require('../../shared/duelShare');
 const { readDraft, writeDraft } = require('../../shared/sandboxDraft');
 const { readRuns, saveRuns, recordRun, removeRun } = require('../../shared/sandboxRuns');
 const { renderAgentSource, renderPythonAgentSource } = require('../../shared/agentTemplate');
@@ -164,13 +164,17 @@ const I18N = {
       invalid actions, timeouts and decision time — tune the policy, then export.
       <b>Copy LLM prompt</b> copies this whole spec, so you can ask ChatGPT or Claude for a policy and paste the code back.`,
     duelTitle: 'Duel another policy (50 spawn-balanced matches)',
-    duelNote: `Paste a friend's share link — a solo link (<code>#code=…</code>) or a duel
-      link — to load their policy, then duel offline. Each side gets 25 first spawns
-      and 25 second spawns. Shared result links run the duel automatically. Nothing is uploaded.
-      <b>Copy result</b> gives a postable summary plus the auto-running duel link.`,
+    duelNote: `Paste a friend's share link (<code>#code=…</code> or a duel link) to load
+      their policy and duel offline — 25 first spawns each, nothing uploaded. Shared result
+      links run the duel automatically. <b>Copy result</b> posts the summary plus that link;
+      <b>Copy challenge link</b> shares only your bot, so whoever opens it keeps their own
+      policy and auto-plays 50 matches against yours.`,
     duelPlaceholder: 'https://bscbai.github.io/token-wars/sandbox.html#code=…',
     load: 'Load',
     copyDuelLink: 'Copy duel link',
+    copyChallengeLink: 'Copy challenge link',
+    challengeCopied: 'Challenge link copied — friends open it and their own bot fights yours automatically.',
+    challengeLoaded: 'Challenge accepted — your current bot is dueling theirs now.',
     opponentAria: 'opponent code',
     duelRun: 'Duel 50',
     duelAll: 'Duel all 5 maps',
@@ -313,12 +317,16 @@ const I18N = {
       <b>模拟 50 场</b> 用同一套规则无渲染跑 50 场，报告胜率、非法动作、超时与决策耗时——调好再导出。
       <b>复制 LLM 提示词</b> 会把整套说明复制走，可直接让 ChatGPT / Claude 写策略，再把代码粘回来。`,
     duelTitle: '与其他策略对战（50 场 · 出生点平衡）',
-    duelNote: `粘贴朋友的分享链接——单策略链接（<code>#code=…</code>）或对战链接——载入对方策略后离线对战。
-      双方各执 25 次先手出生、25 次后手出生；分享的结果链接会自动开始对战，不上传任何内容。
-      <b>复制战绩</b> 生成可直接发帖的摘要和自动对战链接。`,
+    duelNote: `粘贴朋友的分享链接（<code>#code=…</code> 或对战链接）即可载入对方策略并离线对战——
+      双方各 25 次先手出生，不上传任何内容。分享的结果链接会自动开跑。
+      <b>复制战绩</b> 生成摘要和该链接；<b>复制挑战链接</b> 只公开你的 bot，
+      打开的人保留自己的策略并自动和你的打 50 场。`,
     duelPlaceholder: 'https://bscbai.github.io/token-wars/sandbox.html#code=…',
     load: '载入',
     copyDuelLink: '复制对战链接',
+    copyChallengeLink: '复制挑战链接',
+    challengeCopied: '挑战链接已复制——朋友打开后会用他自己的 bot 自动和你的打 50 场。',
+    challengeLoaded: '已接受挑战——正在用你当前的 bot 和对方打 50 场。',
     opponentAria: '对手代码',
     duelRun: '对战 50 场',
     duelAll: '全地图对战',
@@ -1891,6 +1899,18 @@ function copyDuelLink() {
     .catch(() => { window.prompt(t('copyDuelPrompt'), url); });
 }
 
+function copyChallengeLink() {
+  const code = normalizePolicyCode(ui.editor.value);
+  if (code.length > MAX_HASH_CHARS) {
+    ui.duelResult.textContent = t('shareTooLarge');
+    return;
+  }
+  const url = buildChallengeShareUrl(location.href, code, selectedMap.id);
+  navigator.clipboard.writeText(url)
+    .then(() => { ui.duelResult.textContent = t('challengeCopied'); })
+    .catch(() => { window.prompt(t('copyDuelPrompt'), url); });
+}
+
 function copyDuelResult() {
   if (!lastDuel) {
     ui.duelResult.textContent = t('needDuel');
@@ -2275,6 +2295,7 @@ function boot() {
     duelLink: $('duelLink'),
     duelLoad: $('duelLoad'),
     duelShare: $('duelShare'),
+    duelChallenge: $('duelChallenge'),
     duelCopy: $('duelCopy'),
     duelCard: $('duelCard'),
     duelWatch: $('duelWatch'),
@@ -2321,7 +2342,7 @@ function boot() {
   const sharedOpponent = paramFromHash('vs');
   if (sharedOpponent) {
     ui.opponentEditor.value = sharedOpponent;
-    ui.duelResult.textContent = t('bothLoaded');
+    ui.duelResult.textContent = t(isChallengeShare(location.hash) ? 'challengeLoaded' : 'bothLoaded');
   }
   ui.preset.addEventListener('change', () => {
     const preset = PRESETS.find((p) => p.id === ui.preset.value) || PRESETS[0];
@@ -2377,6 +2398,7 @@ function boot() {
   ui.duelPlay.addEventListener('click', toggleDuelReplay);
   ui.duelLoad.addEventListener('click', loadOpponentFromInput);
   ui.duelShare.addEventListener('click', copyDuelLink);
+  ui.duelChallenge.addEventListener('click', copyChallengeLink);
   ui.duelCopy.addEventListener('click', copyDuelResult);
   ui.duelCard.addEventListener('click', shareDuelCard);
   ui.traceDownload.addEventListener('click', downloadTrace);
@@ -2443,8 +2465,9 @@ function boot() {
   draw();
   updateHud();
 
-  // 打开页面即跑一次默认策略；对比/对战分享链接直接跑对应基准
-  const autoDuel = !!sharedOpponent && isDuelShare(location.hash);
+  // 打开页面即跑一次默认策略；对比/对战/挑战分享链接直接跑对应基准
+  const autoDuel = !!sharedOpponent
+    && (isDuelShare(location.hash) || isChallengeShare(location.hash));
   if (isCompareShare(location.hash)) {
     setTimeout(runCompare, 120);
   } else if (autoDuel) {

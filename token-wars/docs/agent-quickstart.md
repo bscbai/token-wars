@@ -196,7 +196,9 @@ browser and restores them on reload; nothing is uploaded. Every **Simulate 50**
 also records the code, map and score in **Benchmark history** (latest 12 runs),
 so you can restore an earlier iteration, share that exact version, or **Duel
 current** against it. Browser duels use 25 matches per spawn side; copied result
-links include `duel=1` and rerun the same 50-match duel automatically.
+links include `duel=1` and rerun the same 50-match duel automatically, while
+**Copy challenge link** (`chal=1`) shares only your bot — the visitor keeps their
+own policy and auto-plays the same 50 matches.
 **Compare vs 5 bots** runs 100 matches against the reference
 policies; **Copy comparison** includes a `cmp=1` link that reruns the benchmark,
 and **Share comparison image** exports the five rates as a 1200×630 PNG.

@@ -1908,12 +1908,14 @@ const llmsTxt = `# Token Wars
 - Share links: \`sandbox.html#code=<compressed policy>\` (yours),
   \`#vs=<compressed policy>\` (opponent),
   \`#code=<compressed policy>&vs=<compressed policy>&map=<map id>&duel=1\`
-  (auto-run 50 spawn-balanced matches), and
+  (auto-run 50 spawn-balanced matches),
+  \`#vs=<compressed policy>&map=<map id>&chal=1\` (one-way challenge: the visitor
+  keeps their own policy and auto-runs 50 matches against the shared bot), and
   \`#code=<compressed policy>&map=<map id>&cmp=1\` (auto-run the 100-match reference comparison).
   Nothing is uploaded; the policy never leaves the tab. The editor autosaves a
   local draft (code plus selected map) and restores it on reload. Simulate 50 also
   keeps the latest 12 benchmark versions locally (code, map and score) with
-  restore, share, delete and duel-current controls.
+  restore, share, delete, duel-current and challenge-link controls.
 - Protocol reference: https://github.com/bscbai/token-wars/blob/main/token-wars/docs/bot-protocol.en.md
 - Ready-made bots: https://github.com/bscbai/token-wars/tree/main/token-wars/examples
   (Node heuristic, Python heuristic, LLM bots in Node and Python).

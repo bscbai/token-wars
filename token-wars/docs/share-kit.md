@@ -193,6 +193,8 @@ invalid/timeout counts), or
 export it as a runnable Node or Python bot for a real arena (the Python export
 ships a playable default policy). After a duel, **Copy result**
 gives a ready-to-post line ("you 34W / them 12W / 4D …") plus an auto-running duel link, and
+**Copy challenge link** publishes only your bot (`chal=1`): whoever opens it
+keeps their own policy and automatically plays the 50 matches against yours.
 **Share duel card** exports both win rates as a 1200×630 PNG. **Watch one duel**
 replays a single match tick by tick on the board (pause / resume / replay).
 The page is bilingual — header toggle or `?lang=zh` — and Chinese browsers

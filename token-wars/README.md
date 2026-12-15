@@ -170,6 +170,8 @@ and “duel this bot” links. **Duel** takes a friend's share link, loads
 their policy and plays 50 offline matches — no accounts, no server — with 25
 matches per spawn side so first-spawn advantage cannot skew the result. **Copy
 result** gives you a postable summary plus an auto-running duel link, and
+**Copy challenge link** shares only your bot: whoever opens it keeps their own
+policy and automatically plays the 50 matches against yours.
 **Share duel card** exports both win rates as a 1200×630 PNG. **Watch one
 duel** replays a single match tick by tick on the board, with pause/resume. The whole page
 switches between English and 中文 (header toggle or `?lang=zh`), and

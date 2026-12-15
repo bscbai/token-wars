@@ -258,15 +258,17 @@
       <details class="duel">
         <summary data-i18n="duelTitle">Duel another policy (50 spawn-balanced matches)</summary>
         <p class="note" style="margin-top:8px" data-i18n-html="duelNote">
-          Paste a friend's share link — a solo link (<code>#code=…</code>) or a duel
-          link — to load their policy, then duel offline. Each side gets 25 first spawns
-          and 25 second spawns. Shared result links run the duel automatically. Nothing is uploaded.
-          <b>Copy result</b> gives a postable summary plus the auto-running duel link.
+          Paste a friend's share link (<code>#code=…</code> or a duel link) to load
+          their policy and duel offline — 25 first spawns each, nothing uploaded. Shared result
+          links run the duel automatically. <b>Copy result</b> posts the summary plus that link;
+          <b>Copy challenge link</b> shares only your bot, so whoever opens it keeps their own
+          policy and auto-plays 50 matches against yours.
         </p>
         <div class="duel-link">
           <input id="duelLink" placeholder="https://bscbai.github.io/token-wars/sandbox.html#code=…" data-i18n-placeholder="duelPlaceholder">
           <button id="duelLoad" type="button" data-i18n="load">Load</button>
           <button id="duelShare" type="button" data-i18n="copyDuelLink">Copy duel link</button>
+          <button id="duelChallenge" type="button" data-i18n="copyChallengeLink">Copy challenge link</button>
         </div>
         <textarea id="opponentEditor" spellcheck="false" aria-label="opponent code" data-i18n-aria="opponentAria"></textarea>
         <div class="controls">

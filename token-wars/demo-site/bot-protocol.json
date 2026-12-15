@@ -101,6 +101,7 @@
     "policy": "https://bscbai.github.io/token-wars/sandbox.html#code=<compressed policy>",
     "opponent": "https://bscbai.github.io/token-wars/sandbox.html#vs=<compressed policy>",
     "duel": "https://bscbai.github.io/token-wars/sandbox.html#code=<compressed policy>&vs=<compressed policy>&map=<map id>&duel=1",
+    "challenge": "https://bscbai.github.io/token-wars/sandbox.html#vs=<compressed policy>&map=<map id>&chal=1",
     "compare": "https://bscbai.github.io/token-wars/sandbox.html#code=<compressed policy>&map=<map id>&cmp=1"
   }
 }

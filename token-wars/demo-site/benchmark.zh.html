@@ -81,14 +81,14 @@
     <a class="lang-switch" href="./benchmark.html" hreflang="en">EN</a>
   </div>
   <h1>竞技场基准测试 v0</h1>
-  <p class="lead">由当前构建生成于 2026-12-02：200 场镜像对局（每图 40 场），Node v24.13.0。
+  <p class="lead">由当前构建生成于 2026-12-15：200 场镜像对局（每图 40 场），Node v24.13.0。
       双方是同一个内置 AI，因此影响胜负的只可能是地图几何或行动顺序，而不是策略。</p>
 
   <div class="cards">
     <div class="card"><span>场次</span><strong>200</strong><small>5 张地图</small></div>
-    <div class="card"><span>先手占比</span><strong>50%</strong><small>154 场分出胜负</small></div>
-    <div class="card"><span>平局率</span><strong>23%</strong><small>46 场平局</small></div>
-    <div class="card"><span>平均时长</span><strong>219</strong><small>219 tick ≈ 10.9 秒</small></div>
+    <div class="card"><span>先手占比</span><strong>49%</strong><small>162 场分出胜负</small></div>
+    <div class="card"><span>平局率</span><strong>19%</strong><small>38 场平局</small></div>
+    <div class="card"><span>平均时长</span><strong>221</strong><small>221 tick ≈ 11.1 秒</small></div>
   </div>
 
   <h2>逐地图</h2>
@@ -98,43 +98,43 @@
       <tbody><tr>
     <td data-label="地图"><code>data_mine</code><br><span class="dim">数据矿洞</span></td>
     <td data-label="场次">40</td>
-    <td data-label="A 先手">14 (50%)</td>
-    <td data-label="B 后手">14 (50%)</td>
-    <td data-label="平局">12 (30%)</td>
-    <td data-label="平均 tick">225</td>
-    <td data-label="范围">198–246</td>
+    <td data-label="A 先手">14 (42%)</td>
+    <td data-label="B 后手">19 (58%)</td>
+    <td data-label="平局">7 (18%)</td>
+    <td data-label="平均 tick">226</td>
+    <td data-label="范围">186–252</td>
   </tr><tr>
     <td data-label="地图"><code>compute_square</code><br><span class="dim">算力广场</span></td>
     <td data-label="场次">40</td>
-    <td data-label="A 先手">15 (38%)</td>
-    <td data-label="B 后手">25 (63%)</td>
+    <td data-label="A 先手">22 (55%)</td>
+    <td data-label="B 后手">18 (45%)</td>
     <td data-label="平局">0 (0%)</td>
-    <td data-label="平均 tick">199</td>
-    <td data-label="范围">162–222</td>
+    <td data-label="平均 tick">202</td>
+    <td data-label="范围">177–222</td>
   </tr><tr>
     <td data-label="地图"><code>cache_maze</code><br><span class="dim">缓存迷宫</span></td>
     <td data-label="场次">40</td>
-    <td data-label="A 先手">17 (59%)</td>
-    <td data-label="B 后手">12 (41%)</td>
-    <td data-label="平局">11 (28%)</td>
-    <td data-label="平均 tick">223</td>
-    <td data-label="范围">186–252</td>
+    <td data-label="A 先手">16 (52%)</td>
+    <td data-label="B 后手">15 (48%)</td>
+    <td data-label="平局">9 (23%)</td>
+    <td data-label="平均 tick">225</td>
+    <td data-label="范围">198–246</td>
   </tr><tr>
     <td data-label="地图"><code>arena_dome</code><br><span class="dim">竞技穹顶</span></td>
     <td data-label="场次">40</td>
-    <td data-label="A 先手">16 (62%)</td>
-    <td data-label="B 后手">10 (38%)</td>
-    <td data-label="平局">14 (35%)</td>
-    <td data-label="平均 tick">224</td>
-    <td data-label="范围">186–252</td>
+    <td data-label="A 先手">13 (42%)</td>
+    <td data-label="B 后手">18 (58%)</td>
+    <td data-label="平局">9 (23%)</td>
+    <td data-label="平均 tick">226</td>
+    <td data-label="范围">162–246</td>
   </tr><tr>
     <td data-label="地图"><code>data_torrent</code><br><span class="dim">数据洪流</span></td>
     <td data-label="场次">40</td>
-    <td data-label="A 先手">15 (48%)</td>
-    <td data-label="B 后手">16 (52%)</td>
-    <td data-label="平局">9 (23%)</td>
-    <td data-label="平均 tick">224</td>
-    <td data-label="范围">186–246</td>
+    <td data-label="A 先手">14 (52%)</td>
+    <td data-label="B 后手">13 (48%)</td>
+    <td data-label="平局">13 (33%)</td>
+    <td data-label="平均 tick">227</td>
+    <td data-label="范围">198–252</td>
   </tr></tbody>
     </table>
   </div>
@@ -142,10 +142,10 @@
   <h2>对局时长分布</h2>
   <div class="bars">
     <div class="bar"><span>≤ 150</span><i style="width:0%"></i><span>0</span></div>
-    <div class="bar"><span>151–180</span><i style="width:6%"></i><span>6</span></div>
-    <div class="bar"><span>181–210</span><i style="width:76%"></i><span>74</span></div>
-    <div class="bar"><span>211–240</span><i style="width:100%"></i><span>98</span></div>
-    <div class="bar"><span>> 240</span><i style="width:22%"></i><span>22</span></div>
+    <div class="bar"><span>151–180</span><i style="width:3%"></i><span>3</span></div>
+    <div class="bar"><span>181–210</span><i style="width:60%"></i><span>64</span></div>
+    <div class="bar"><span>211–240</span><i style="width:100%"></i><span>106</span></div>
+    <div class="bar"><span>> 240</span><i style="width:25%"></i><span>27</span></div>
   </div>
 
   <h2>方法与本轮局限</h2>
