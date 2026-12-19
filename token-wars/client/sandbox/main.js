@@ -27,6 +27,7 @@ const { buildBadge } = require('../../shared/botBadge');
 const { combinePair, summarizeCompare } = require('../../shared/botCompare');
 const { buildCompareShareUrl, isCompareShare } = require('../../shared/compareShare');
 const { buildDuelShareUrl, isDuelShare, buildChallengeShareUrl, isChallengeShare } = require('../../shared/duelShare');
+const { buildShareTargets, buildEmbedCode, buildChallengeBadge } = require('../../shared/shareKit');
 const { readDraft, writeDraft } = require('../../shared/sandboxDraft');
 const { readRuns, saveRuns, recordRun, removeRun } = require('../../shared/sandboxRuns');
 const { renderAgentSource, renderPythonAgentSource } = require('../../shared/agentTemplate');
@@ -109,6 +110,21 @@ const I18N = {
     stop: 'Stop',
     reset: 'Reset',
     share: 'Copy share link',
+    shareKitOpen: 'Share / invite',
+    skTitle: 'Share & invite AI builders',
+    skSub: 'Your challenge link shares only the bot in your editor. Friends open it, keep their own policy, and auto-play 50 spawn-balanced matches against you — then post the result to X, Reddit, HN or Discord.',
+    skLinkLabel: 'One-way challenge link',
+    skCopy: 'Copy link',
+    skDiscord: 'Copy Discord post',
+    skEmbedLabel: 'Embed this challenge (blog / forum)',
+    skCopyEmbed: 'Copy embed code',
+    skBadgeLabel: 'README badge',
+    skCopyBadge: 'Copy badge markdown',
+    skCopiedLink: 'Challenge link copied — paste it anywhere.',
+    skCopiedDiscord: 'Discord post copied — paste it into Discord.',
+    skCopiedEmbed: 'Embed code copied — paste it into your blog or forum HTML.',
+    skCopiedBadge: 'Badge markdown copied — paste it into your README.',
+    skCopyPrompt: 'Copy this text',
     download: 'Download Node bot',
     downloadPy: 'Download Python bot',
     simulate: 'Simulate 50',
@@ -263,6 +279,21 @@ const I18N = {
     stop: '停止',
     reset: '重置',
     share: '复制分享链接',
+    shareKitOpen: '分享 / 邀请',
+    skTitle: '分享并邀请 AI 爱好者',
+    skSub: '挑战链接只公开编辑器里的 bot。朋友打开后保留自己的策略，自动和你的 bot 打 50 场出生点平衡对战，然后可把战绩发到 X、Reddit、HN 或 Discord。',
+    skLinkLabel: '单向挑战链接',
+    skCopy: '复制链接',
+    skDiscord: '复制 Discord 文案',
+    skEmbedLabel: '嵌入挑战（博客 / 论坛）',
+    skCopyEmbed: '复制嵌入代码',
+    skBadgeLabel: 'README 徽章',
+    skCopyBadge: '复制徽章 Markdown',
+    skCopiedLink: '挑战链接已复制——随处粘贴即可。',
+    skCopiedDiscord: 'Discord 文案已复制——粘贴到 Discord 即可。',
+    skCopiedEmbed: '嵌入代码已复制——粘贴到博客或论坛 HTML 中。',
+    skCopiedBadge: '徽章 Markdown 已复制——粘贴到 README 即可。',
+    skCopyPrompt: '复制这段文本',
     download: '下载 Node bot',
     downloadPy: '下载 Python bot',
     simulate: '模拟 50 场',
@@ -1911,6 +1942,50 @@ function copyChallengeLink() {
     .catch(() => { window.prompt(t('copyDuelPrompt'), url); });
 }
 
+// --- 聚合分享弹窗：挑战链接 + 社媒意图 + embed + 徽章 ---------------------
+
+function currentChallengeUrl() {
+  const code = normalizePolicyCode(ui.editor.value);
+  if (!code || code.length > MAX_HASH_CHARS) {
+    // 代码过大时退化为不带策略的沙盒入口，保证分享动作仍可完成
+    return location.href.split('#')[0];
+  }
+  return buildChallengeShareUrl(location.href, code, selectedMap.id);
+}
+
+function skFlash(message) {
+  ui.skStatus.textContent = message;
+}
+
+async function skCopyText(text, okKey) {
+  try {
+    await navigator.clipboard.writeText(text);
+    skFlash(t(okKey));
+  } catch {
+    window.prompt(t('skCopyPrompt'), text);
+  }
+}
+
+function openShareKit() {
+  const url = currentChallengeUrl();
+  const targets = buildShareTargets({ url, lang });
+  ui.skLink.value = url;
+  ui.skX.href = targets.x;
+  ui.skReddit.href = targets.reddit;
+  ui.skHn.href = targets.hackernews;
+  ui.skDiscord.dataset.post = targets.communityPost;
+  ui.skEmbed.value = buildEmbedCode(url);
+  ui.skBadge.value = buildChallengeBadge(url);
+  ui.skStatus.textContent = '';
+  ui.shareKitModal.hidden = false;
+  ui.skClose.focus();
+}
+
+function closeShareKit() {
+  ui.shareKitModal.hidden = true;
+  ui.shareKitOpen.focus();
+}
+
 function copyDuelResult() {
   if (!lastDuel) {
     ui.duelResult.textContent = t('needDuel');
@@ -2296,6 +2371,20 @@ function boot() {
     duelLoad: $('duelLoad'),
     duelShare: $('duelShare'),
     duelChallenge: $('duelChallenge'),
+    shareKitOpen: $('shareKitOpen'),
+    shareKitModal: $('shareKitModal'),
+    skClose: $('skClose'),
+    skLink: $('skLink'),
+    skCopyLink: $('skCopyLink'),
+    skX: $('skX'),
+    skReddit: $('skReddit'),
+    skHn: $('skHn'),
+    skDiscord: $('skDiscord'),
+    skCopyEmbed: $('skCopyEmbed'),
+    skCopyBadge: $('skCopyBadge'),
+    skEmbed: $('skEmbed'),
+    skBadge: $('skBadge'),
+    skStatus: $('skStatus'),
     duelCopy: $('duelCopy'),
     duelCard: $('duelCard'),
     duelWatch: $('duelWatch'),
@@ -2399,6 +2488,16 @@ function boot() {
   ui.duelLoad.addEventListener('click', loadOpponentFromInput);
   ui.duelShare.addEventListener('click', copyDuelLink);
   ui.duelChallenge.addEventListener('click', copyChallengeLink);
+  ui.shareKitOpen.addEventListener('click', openShareKit);
+  ui.skClose.addEventListener('click', closeShareKit);
+  ui.shareKitModal.querySelector('.sk-backdrop').addEventListener('click', closeShareKit);
+  ui.skCopyLink.addEventListener('click', () => skCopyText(ui.skLink.value, 'skCopiedLink'));
+  ui.skCopyEmbed.addEventListener('click', () => skCopyText(ui.skEmbed.value, 'skCopiedEmbed'));
+  ui.skCopyBadge.addEventListener('click', () => skCopyText(ui.skBadge.value, 'skCopiedBadge'));
+  ui.skDiscord.addEventListener('click', () => skCopyText(ui.skDiscord.dataset.post || '', 'skCopiedDiscord'));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !ui.shareKitModal.hidden) closeShareKit();
+  });
   ui.duelCopy.addEventListener('click', copyDuelResult);
   ui.duelCard.addEventListener('click', shareDuelCard);
   ui.traceDownload.addEventListener('click', downloadTrace);
@@ -2480,6 +2579,11 @@ function boot() {
   if (!isCompareShare(location.hash) && !autoDuel
       && new URLSearchParams(location.search).get('daily') === '1') {
     setTimeout(runDaily, 120);
+  }
+
+  // ?share=1：落地后直接打开聚合分享弹窗（外部帖子/落地页 CTA 用）
+  if (new URLSearchParams(location.search).get('share') === '1') {
+    setTimeout(openShareKit, 200);
   }
 }
 

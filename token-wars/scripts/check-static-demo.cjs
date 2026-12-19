@@ -88,7 +88,10 @@ const matchCount = htmlFiles.filter((f) => /^match-\d+\.html$/.test(f)).length;
 if (matchCount !== 20) problems.push(`单场页数量应为 20，实际 ${matchCount}`);
 
 const sandboxHtml = read('sandbox.html');
-for (const needle of ['id="historyList"', 'id="historyClear"', 'Benchmark history']) {
+for (const needle of [
+  'id="historyList"', 'id="historyClear"', 'Benchmark history',
+  'id="shareKitModal"', 'id="shareKitOpen"', 'id="skCopyEmbed"',
+]) {
   if (!sandboxHtml.includes(needle)) problems.push(`sandbox.html 缺少 ${needle}`);
 }
 
@@ -99,7 +102,7 @@ if (!fs.existsSync(path.join(OUT, 'llms.txt'))) {
   const llms = read('llms.txt');
   for (const needle of [
     '/play.html', '/sandbox.html', '/quickstart.html', '/strategies.html',
-    'decide(state)', 'bot-protocol', 'MIT', 'cmp=1', 'duel=1', 'chal=1', 'spawn-balanced', 'local draft', 'benchmark versions',
+    'decide(state)', 'bot-protocol', 'MIT', 'cmp=1', 'duel=1', 'chal=1', 'spawn-balanced', 'local draft', 'benchmark versions', 'share=1', 'Share / invite',
   ]) {
     if (!llms.includes(needle)) problems.push(`llms.txt 缺少 ${needle}`);
   }

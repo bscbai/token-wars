@@ -1916,6 +1916,10 @@ const llmsTxt = `# Token Wars
   local draft (code plus selected map) and restores it on reload. Simulate 50 also
   keeps the latest 12 benchmark versions locally (code, map and score) with
   restore, share, delete, duel-current and challenge-link controls.
+- Share kit: the sandbox header's **Share / invite** dialog (also opened by
+  \`sandbox.html?share=1\`) bundles the one-way challenge URL, prefilled X / Reddit /
+  Hacker News intent links, a copyable Discord post, an iframe embed snippet and a
+  README badge — everything needed to post the bot to communities.
 - Protocol reference: https://github.com/bscbai/token-wars/blob/main/token-wars/docs/bot-protocol.en.md
 - Ready-made bots: https://github.com/bscbai/token-wars/tree/main/token-wars/examples
   (Node heuristic, Python heuristic, LLM bots in Node and Python).

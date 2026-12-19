@@ -171,7 +171,11 @@ their policy and plays 50 offline matches — no accounts, no server — with 25
 matches per spawn side so first-spawn advantage cannot skew the result. **Copy
 result** gives you a postable summary plus an auto-running duel link, and
 **Copy challenge link** shares only your bot: whoever opens it keeps their own
-policy and automatically plays the 50 matches against yours.
+policy and automatically plays the 50 matches against yours. The header
+**Share / invite** dialog (also `sandbox.html?share=1`) bundles that challenge
+link with prefilled X, Reddit and Hacker News posts, a copyable Discord message,
+an embeddable `<iframe>` snippet and a README badge, so sharing a bot to a
+community is one stop.
 **Share duel card** exports both win rates as a 1200×630 PNG. **Watch one
 duel** replays a single match tick by tick on the board, with pause/resume. The whole page
 switches between English and 中文 (header toggle or `?lang=zh`), and
