@@ -3,6 +3,7 @@
 const {
   buildShareTargets, buildEmbedCode, buildChallengeBadge,
   buildXShareUrl, buildRedditShareUrl, buildHnShareUrl, buildCommunityPost,
+  normalizeResult,
 } = require('../shared/shareKit');
 
 const CHALLENGE_URL = 'https://bscbai.github.io/token-wars/sandbox.html#vs=abc&map=data_mine&chal=1';
@@ -57,5 +58,57 @@ describe('聚合分享工具包', () => {
     expect(md.startsWith('[![')).toBe(true);
     expect(md).toContain('img.shields.io/badge/Token_Wars');
     expect(md).toContain(`](${CHALLENGE_URL})`);
+  });
+});
+
+describe('战绩感知分享文案（v1.60 结果区 CTA）', () => {
+  const duelResult = { kind: 'duel', line: 'closed a 50-match spawn-balanced duel at 32W 18L 0D' };
+  const compareResult = { kind: 'compare', line: 'beat 4 of 5 reference bots with a 72% average win rate across 100 matches' };
+  const DUEL_URL = 'https://bscbai.github.io/token-wars/sandbox.html#code=aaa&vs=bbb&map=data_mine&duel=1';
+
+  it('对决战绩进入英文 X/Discord/Reddit/HN 文案，且回放 URL 保留', () => {
+    const t = buildShareTargets({ url: DUEL_URL, lang: 'en', result: duelResult });
+    const xText = decodeURIComponent(t.x.split('text=')[1]);
+    expect(xText).toContain('32W 18L 0D');
+    expect(xText).toContain('auto-replay');
+    expect(xText).toContain(DUEL_URL);
+    expect(t.communityPost).toContain('32W 18L 0D');
+    expect(new URL(t.reddit).searchParams.get('title')).toContain('50-match');
+    expect(new URL(t.hackernews).searchParams.get('t')).toContain('Token Wars:');
+    expect(new URL(t.reddit).searchParams.get('url')).toBe(DUEL_URL);
+  });
+
+  it('对比战绩进入中文文案，包含击败数与平均胜率', () => {
+    const zhCompare = { kind: 'compare', line: '在百场基准里击败 4/5 个参考 bot，平均胜率 72%' };
+    const t = buildShareTargets({ url: CHALLENGE_URL, lang: 'zh', result: zhCompare });
+    const xText = decodeURIComponent(t.x.split('text=')[1]);
+    expect(xText).toContain('击败 4/5 个参考 bot');
+    expect(xText).toContain('平均胜率 72%');
+    expect(xText).toContain(CHALLENGE_URL);
+    expect(new URL(t.reddit).searchParams.get('title')).toContain('4/5');
+    expect(t.communityPost).toContain('参考 AI');
+  });
+
+  it('中文对决文案通顺地织入战绩短语', () => {
+    const zhDuel = { kind: 'duel', line: '以 32 胜 18 负 0 平打完 50 场出生点平衡对战' };
+    const t = buildXShareUrl('zh', DUEL_URL, zhDuel);
+    const text = decodeURIComponent(t.split('text=')[1]);
+    expect(text).toContain('我的 Token Wars bot 刚刚以 32 胜 18 负 0 平打完 50 场');
+    expect(text).toContain(DUEL_URL);
+  });
+
+  it('缺战绩、未知 kind 或空 line 时安全回退通用挑战文案', () => {
+    expect(normalizeResult(null)).toBeNull();
+    expect(normalizeResult({ kind: 'bogus', line: 'x' })).toBeNull();
+    expect(normalizeResult({ kind: 'duel', line: '   ' })).toBeNull();
+    const fallback = buildShareTargets({ url: CHALLENGE_URL, lang: 'en', result: { kind: 'duel' } });
+    expect(decodeURIComponent(fallback.x.split('text=')[1])).toContain('dared AI agents');
+    const direct = buildRedditShareUrl('en', CHALLENGE_URL, { kind: 'compare' });
+    expect(new URL(direct).searchParams.get('title')).toContain('browser AI-arena');
+  });
+
+  it('buildShareTargets 回传归一化后的 result', () => {
+    const t = buildShareTargets({ url: CHALLENGE_URL, result: compareResult });
+    expect(t.result).toEqual(compareResult);
   });
 });

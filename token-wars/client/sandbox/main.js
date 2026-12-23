@@ -17,7 +17,7 @@ const { AIAgent } = require('../../server/models/AIAgent');
 const BuiltinBrain = require('../../server/game/BuiltinBrain');
 const { executeAgentAction } = require('../../server/game/agentActionRules');
 const { validateActionMessage } = require('../../server/game/BotProtocol');
-const { simulateMatches, simulateMatchesBetweenBalanced, simulateDuel, applySimRules } = require('../../server/game/agentSimulator');
+const { simulateMatches, simulateMatchesBetween, simulateMatchesBetweenBalanced, simulateDuel, applySimRules } = require('../../server/game/agentSimulator');
 const { AI_MAPS } = require('../../shared/arenaMaps');
 const {
   LADDER, LADDER_STORAGE_KEY, tierById, isTierUnlocked, nextTier,
@@ -125,6 +125,9 @@ const I18N = {
     skCopiedEmbed: 'Embed code copied — paste it into your blog or forum HTML.',
     skCopiedBadge: 'Badge markdown copied — paste it into your README.',
     skCopyPrompt: 'Copy this text',
+    shareToSocial: 'Share result to X / Reddit / HN',
+    skLinkLabelDuel: 'Duel replay link (opens the same 50 matches)',
+    skEmbedLabelDuel: 'Embed this duel replay (blog / forum)',
     download: 'Download Node bot',
     downloadPy: 'Download Python bot',
     simulate: 'Simulate 50',
@@ -294,6 +297,9 @@ const I18N = {
     skCopiedEmbed: '嵌入代码已复制——粘贴到博客或论坛 HTML 中。',
     skCopiedBadge: '徽章 Markdown 已复制——粘贴到 README 即可。',
     skCopyPrompt: '复制这段文本',
+    shareToSocial: '分享战绩到 X / Reddit / HN',
+    skLinkLabelDuel: '对战回放链接（打开自动复现这 50 场）',
+    skEmbedLabelDuel: '嵌入对战回放（博客 / 论坛）',
     download: '下载 Node bot',
     downloadPy: '下载 Python bot',
     simulate: '模拟 50 场',
@@ -436,6 +442,8 @@ const FMT = {
     dailyPrefix: (n, map, mut) => `Daily #${n} · ${map} · ${mut}`,
     duelCardSub: (n, map) => `${n} spawn-balanced matches · ${map}`,
     duelCardRecord: (o) => `you ${o.aWins}W · them ${o.bWins}W · ${o.draws}D`,
+    skDuelLine: (o) => `closed a 50-match spawn-balanced duel at ${o.aWins}W ${o.bWins}L ${o.draws}D`,
+    skCompareLine: (beaten, total, avg) => `beat ${beaten} of ${total} reference bots with a ${avg}% average win rate across 100 matches`,
     duelCardStats: (o) => `avg ${o.avgTicks} ticks · invalid ${o.aInvalid} vs ${o.bInvalid}`
       + ` · timeouts ${o.aTimeouts} vs ${o.bTimeouts}`,
     replayTick: (t, n, a, b) => `tick ${t}/${n} · HP ${a} : ${b}`,
@@ -497,6 +505,8 @@ const FMT = {
     dailyPrefix: (n, map, mut) => `每日挑战 #${n} · ${map} · ${mut}`,
     duelCardSub: (n, map) => `${n} 场出生点平衡对战 · ${map}`,
     duelCardRecord: (o) => `你 ${o.aWins}胜 · 对方 ${o.bWins}胜 · ${o.draws}平`,
+    skDuelLine: (o) => `以 ${o.aWins} 胜 ${o.bWins} 负 ${o.draws} 平打完 50 场出生点平衡对战`,
+    skCompareLine: (beaten, total, avg) => `在百场基准里击败 ${beaten}/${total} 个参考 bot，平均胜率 ${avg}%`,
     duelCardStats: (o) => `平均 ${o.avgTicks} tick · 非法 ${o.aInvalid} vs ${o.bInvalid}`
       + ` · 超时 ${o.aTimeouts} vs ${o.bTimeouts}`,
     replayTick: (t, n, a, b) => `tick ${t}/${n} · 血量 ${a} : ${b}`,
@@ -1273,6 +1283,7 @@ function runCompare() {
   ui.compare.disabled = true;
   ui.compareCopy.hidden = true;
   ui.compareCard.hidden = true;
+  ui.compareShareKit.hidden = true;
   ui.compareResult.textContent = t('comparing');
   lastCompare = null;
   const map = selectedMap;
@@ -1293,6 +1304,7 @@ function runCompare() {
         + f('compareSummary', summary.beaten, summary.total, hardest ? hardest.name : '');
       ui.compareCopy.hidden = false;
       ui.compareCard.hidden = false;
+      ui.compareShareKit.hidden = false;
     } catch (err) {
       ui.error.textContent = f('compareFailed', err.message);
       ui.compareResult.textContent = '';
@@ -1907,6 +1919,7 @@ function loadOpponentFromInput() {
   lastDuel = null;
   lastDuelMeta = null;
   ui.duelCard.hidden = true;
+  ui.duelShareKit.hidden = true;
   hideDuelReplay();
   ui.duelResult.textContent = t('opponentLoaded');
 }
@@ -1966,9 +1979,26 @@ async function skCopyText(text, okKey) {
   }
 }
 
-function openShareKit() {
-  const url = currentChallengeUrl();
-  const targets = buildShareTargets({ url, lang });
+// 切换弹窗内 label 的 i18n 键与文本；更新 data-i18n 以保证语言切换后仍正确
+function setSkLabel(el, key) {
+  if (!el) return;
+  el.dataset.i18n = key;
+  el.textContent = t(key);
+}
+
+/**
+ * 打开聚合分享弹窗。
+ * @param {{url?:string, result?:{kind:'duel'|'compare', line:string}}} [options]
+ *        从对决/对比结果区进入时携带已本地化的战绩短语，社媒文案会带上战绩。
+ */
+function openShareKit(options = {}) {
+  const result = options && options.result
+    && (options.result.kind === 'duel' || options.result.kind === 'compare')
+    && options.result.line
+    ? { kind: options.result.kind, line: String(options.result.line) }
+    : null;
+  const url = (options && options.url) || currentChallengeUrl();
+  const targets = buildShareTargets({ url, lang, result });
   ui.skLink.value = url;
   ui.skX.href = targets.x;
   ui.skReddit.href = targets.reddit;
@@ -1977,8 +2007,44 @@ function openShareKit() {
   ui.skEmbed.value = buildEmbedCode(url);
   ui.skBadge.value = buildChallengeBadge(url);
   ui.skStatus.textContent = '';
+  if (result) {
+    ui.skContext.textContent = result.line;
+    ui.skContext.hidden = false;
+  } else {
+    ui.skContext.textContent = '';
+    ui.skContext.hidden = true;
+  }
+  const duelMode = !!(result && result.kind === 'duel');
+  setSkLabel(ui.skLinkLabel, duelMode ? 'skLinkLabelDuel' : 'skLinkLabel');
+  setSkLabel(ui.skEmbedLabel, duelMode ? 'skEmbedLabelDuel' : 'skEmbedLabel');
   ui.shareKitModal.hidden = false;
   ui.skClose.focus();
+}
+
+// 对决结果高点分享：弹窗使用完整对决回放链接（打开自动复现同一场），文案带战绩
+function shareDuelToKit() {
+  if (!lastDuel) {
+    ui.duelResult.textContent = t('needDuel');
+    return;
+  }
+  const url = duelUrl() || currentChallengeUrl();
+  openShareKit({ url, result: { kind: 'duel', line: f('skDuelLine', lastDuel) } });
+}
+
+// 对比结果高点分享：战绩作为社交证明，链接仍是单向挑战（朋友保留自己的策略）
+function shareCompareToKit() {
+  if (!lastCompare) return;
+  const rows = lastCompare.rows || [];
+  const avg = rows.length
+    ? Math.round(rows.reduce((sum, r) => sum + (r.rate || 0), 0) / rows.length)
+    : 0;
+  openShareKit({
+    url: currentChallengeUrl(),
+    result: {
+      kind: 'compare',
+      line: f('skCompareLine', lastCompare.summary.beaten, lastCompare.summary.total, avg),
+    },
+  });
 }
 
 function closeShareKit() {
@@ -2016,6 +2082,7 @@ function runDuel() {
   lastDuelMeta = null;
   lastMulti = null;
   ui.duelCard.hidden = true;
+  ui.duelShareKit.hidden = true;
   ui.duelAllResult.textContent = '';
   ui.duelResult.textContent = t('dueling');
   const map = selectedMap;
@@ -2026,6 +2093,7 @@ function runDuel() {
       lastDuel = out;
       lastDuelMeta = { mapId: map.id, mapName };
       ui.duelCard.hidden = false;
+      ui.duelShareKit.hidden = false;
       ui.duelWatch.hidden = false;
       ui.duelResult.textContent = f('duelResult', out, mapName)
         + (out.aInvalid > 0 ? invalidBreakdownText({ invalidReasons: out.aInvalidReasons }) : '');
@@ -2185,6 +2253,7 @@ function runDuelAll() {
   lastDuelMeta = null;
   lastMulti = null;
   ui.duelCard.hidden = true;
+  ui.duelShareKit.hidden = true;
   ui.duelResult.textContent = '';
   ui.duelAllResult.textContent = t('duelingAll');
   setTimeout(() => {
@@ -2357,6 +2426,7 @@ function boot() {
     compareResult: $('compareResult'),
     compareCopy: $('compareCopy'),
     compareCard: $('compareCard'),
+    compareShareKit: $('compareShareKit'),
     llm: $('llm'),
     simResult: $('simResult'),
     shareStatus: $('shareStatus'),
@@ -2385,8 +2455,12 @@ function boot() {
     skEmbed: $('skEmbed'),
     skBadge: $('skBadge'),
     skStatus: $('skStatus'),
+    skContext: $('skContext'),
+    skLinkLabel: $('skLinkLabel'),
+    skEmbedLabel: $('skEmbedLabel'),
     duelCopy: $('duelCopy'),
     duelCard: $('duelCard'),
+    duelShareKit: $('duelShareKit'),
     duelWatch: $('duelWatch'),
     duelReplay: $('duelReplay'),
     duelBoard: $('duelBoard'),
@@ -2449,6 +2523,7 @@ function boot() {
     ui.duelResult.textContent = '';
     ui.duelAllResult.textContent = '';
     ui.duelCard.hidden = true;
+    ui.duelShareKit.hidden = true;
     hideDuelReplay();
     ui.simResult.textContent = '';
     ui.shareCard.hidden = true;
@@ -2457,6 +2532,7 @@ function boot() {
     ui.compareResult.textContent = '';
     ui.compareCopy.hidden = true;
     ui.compareCard.hidden = true;
+    ui.compareShareKit.hidden = true;
     scheduleDraftSave();
   });
   ui.run.addEventListener('click', () => {
@@ -2479,6 +2555,7 @@ function boot() {
   ui.compare.addEventListener('click', runCompare);
   ui.compareCopy.addEventListener('click', copyCompareResult);
   ui.compareCard.addEventListener('click', shareCompareCard);
+  ui.compareShareKit.addEventListener('click', shareCompareToKit);
   ui.llm.addEventListener('click', copyLlmPrompt);
   ui.historyClear.addEventListener('click', clearHistory);
   ui.duelRun.addEventListener('click', runDuel);
@@ -2488,7 +2565,7 @@ function boot() {
   ui.duelLoad.addEventListener('click', loadOpponentFromInput);
   ui.duelShare.addEventListener('click', copyDuelLink);
   ui.duelChallenge.addEventListener('click', copyChallengeLink);
-  ui.shareKitOpen.addEventListener('click', openShareKit);
+  ui.shareKitOpen.addEventListener('click', () => openShareKit());
   ui.skClose.addEventListener('click', closeShareKit);
   ui.shareKitModal.querySelector('.sk-backdrop').addEventListener('click', closeShareKit);
   ui.skCopyLink.addEventListener('click', () => skCopyText(ui.skLink.value, 'skCopiedLink'));
@@ -2500,6 +2577,7 @@ function boot() {
   });
   ui.duelCopy.addEventListener('click', copyDuelResult);
   ui.duelCard.addEventListener('click', shareDuelCard);
+  ui.duelShareKit.addEventListener('click', shareDuelToKit);
   ui.traceDownload.addEventListener('click', downloadTrace);
   ui.traceDetails.addEventListener('toggle', () => {
     if (ui.traceDetails.open) renderTrace();

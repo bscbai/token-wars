@@ -91,6 +91,7 @@ const sandboxHtml = read('sandbox.html');
 for (const needle of [
   'id="historyList"', 'id="historyClear"', 'Benchmark history',
   'id="shareKitModal"', 'id="shareKitOpen"', 'id="skCopyEmbed"',
+  'id="compareShareKit"', 'id="duelShareKit"', 'id="skContext"',
 ]) {
   if (!sandboxHtml.includes(needle)) problems.push(`sandbox.html 缺少 ${needle}`);
 }
