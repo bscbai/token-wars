@@ -75,9 +75,10 @@ jobs:
           app="dist/Token Wars-${{ matrix.dir }}"
           test -d "$app"
           if [ "${{ matrix.target }}" = "mac" ]; then
+            find "$app" -type d -name MacOS -exec sh -c 'chmod +x "$0"/*' {} \;
             test -f "$app/Token Wars.app/Contents/Resources/app.asar"
-            test -x "$app/Token Wars.app/Contents/MacOS/Electron"
-            file "$app/Token Wars.app/Contents/MacOS/Electron" | grep -E 'Mach-O.*x86_64'
+            test -x "$app/Token Wars.app/Contents/MacOS/Token Wars"
+            file "$app/Token Wars.app/Contents/MacOS/Token Wars" | grep -E 'Mach-O.*x86_64'
           else
             test -f "$app/resources/app.asar"
           fi
