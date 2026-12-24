@@ -20,6 +20,7 @@ permissions:
 jobs:
   package:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -32,7 +33,7 @@ jobs:
             target: linux
             dir: linux-x64
             artifact: Token-Wars-linux-x64
-          - os: macos-latest
+          - os: macos-14
             target: mac
             dir: darwin-x64
             artifact: Token-Wars-darwin-x64
