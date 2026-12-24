@@ -33,14 +33,15 @@ jobs:
             target: linux
             dir: linux-x64
             artifact: Token-Wars-linux-x64
-          - os: macos-13
+          # macOS runner 容量受限时也可稳定出包：在 Linux 交叉打包未签名 darwin-x64
+          - os: ubuntu-latest
             target: mac
             dir: darwin-x64
             artifact: Token-Wars-darwin-x64
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.ref_name }}
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -75,6 +76,8 @@ jobs:
           test -d "$app"
           if [ "${{ matrix.target }}" = "mac" ]; then
             test -f "$app/Token Wars.app/Contents/Resources/app.asar"
+            test -x "$app/Token Wars.app/Contents/MacOS/Electron"
+            file "$app/Token Wars.app/Contents/MacOS/Electron" | grep -E 'Mach-O.*x86_64'
           else
             test -f "$app/resources/app.asar"
           fi
@@ -95,7 +98,7 @@ jobs:
         working-directory: token-wars
         run: |
           cd dist
-          zip -r "${{ matrix.artifact }}.zip" "Token Wars-${{ matrix.dir }}"
+          zip -r -y "${{ matrix.artifact }}.zip" "Token Wars-${{ matrix.dir }}"
 
       - name: Zip (windows)
         if: runner.os == 'Windows'

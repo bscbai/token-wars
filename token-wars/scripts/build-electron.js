@@ -35,12 +35,11 @@ async function build() {
   for (const { platform, arch } of platforms) {
     console.log(`[Build] Packaging for ${platform} ${arch}...`);
     try {
-      const appPaths = await packager({
+      const options = {
         dir: ROOT,
         name: 'Token Wars',
         platform,
         arch,
-        electronDist: ELECTRON_DIST,
         out: DIST,
         overwrite: true,
         asar: true,
@@ -56,7 +55,11 @@ async function build() {
           InternalName: 'Token Wars',
           OriginalFilename: 'Token-Wars.exe',
         },
-      });
+      };
+      // 跨平台打包时不能复用宿主机 node_modules/electron/dist，交由 packager 下载目标平台二进制
+      const localDist = process.env.TW_ELECTRON_DIST || (platform === process.platform ? ELECTRON_DIST : null);
+      if (localDist) options.electronDist = localDist;
+      const appPaths = await packager(options);
       console.log(`  ✓ ${path.basename(appPaths[0])}`);
     } catch (err) {
       console.error(`  ✗ Failed: ${err.message}`);
