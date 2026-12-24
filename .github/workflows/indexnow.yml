@@ -1,0 +1,39 @@
+name: IndexNow
+
+# Pages 部署成功后自动把 sitemap URL 推送给 IndexNow（Bing/Yandex 等参与引擎共享）。
+# 也支持手动触发向指定 origin（如镜像站根目录）提交；纯 Node 内置 fetch，无需 npm install。
+
+on:
+  workflow_run:
+    workflows: ['Pages']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      origin:
+        description: 'Origin (and base path) to submit, e.g. https://bscbai.github.io/token-wars'
+        required: true
+        default: 'https://bscbai.github.io/token-wars'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Submit sitemap URLs to IndexNow
+        env:
+          TARGET_ORIGIN: ${{ github.event_name == 'workflow_dispatch' && inputs.origin || 'https://bscbai.github.io/token-wars' }}
+        run: node token-wars/scripts/submit-indexnow.cjs --origin "$TARGET_ORIGIN" --retries 8 --retry-delay-ms 10000

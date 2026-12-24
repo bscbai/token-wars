@@ -26,6 +26,7 @@ const { simulateMatches, simulateMatchesBetween } = require('../server/game/agen
 const { STRATEGIES } = require('../shared/strategyCatalog');
 const { encodePolicy } = require('../shared/policyLink');
 const { buildBotContract } = require('../shared/botContract');
+const { INDEXNOW_KEY, keyFileName, buildKeyLocation } = require('../shared/indexNow');
 
 const OUT_DIR = path.join(__dirname, '..', 'demo-site');
 const OUT_FILE = path.join(OUT_DIR, 'index.html');
@@ -1872,6 +1873,12 @@ fs.writeFileSync(
     + `# Agent-friendly overview: ${PUBLIC_ORIGIN}/llms.txt\n`,
   'utf8',
 );
+// IndexNow Option 2 归属验证：子目录 key 文件仅授权 /token-wars/ 前缀下的 URL
+const indexNowKeyFile = path.join(OUT_DIR, keyFileName());
+fs.writeFileSync(indexNowKeyFile, INDEXNOW_KEY, 'utf8');
+if (buildKeyLocation(PUBLIC_ORIGIN) !== `${PUBLIC_ORIGIN}/${keyFileName()}`) {
+  throw new Error('IndexNow keyLocation mismatch');
+}
 
 // llms.txt：给 AI agent / LLM 的入口说明（llmstxt.org 约定）。
 // AI 爱好者常让助手「找个能写 bot 的 AI 游戏」，这份文件把入口、契约与规则讲清楚。

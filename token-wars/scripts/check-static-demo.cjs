@@ -159,6 +159,21 @@ if (manifest) {
   }
 }
 
+// IndexNow key 文件：必须存在、内容为 key 本身，且所有 sitemap URL 都在其授权目录前缀内
+const { INDEXNOW_KEY, keyFileName, buildKeyLocation } = require('../shared/indexNow');
+const indexNowKeyName = keyFileName();
+if (!/^[0-9a-f]{32}\.txt$/.test(indexNowKeyName)) {
+  problems.push(`IndexNow key 文件名非法：${indexNowKeyName}`);
+} else if (!fs.existsSync(path.join(OUT, indexNowKeyName))) {
+  problems.push(`缺少 IndexNow key 文件：${indexNowKeyName}`);
+} else if (read(indexNowKeyName).trim() !== INDEXNOW_KEY) {
+  problems.push('IndexNow key 文件内容与 INDEXNOW_KEY 不一致');
+}
+const keyScopePrefix = buildKeyLocation(PUBLIC_ORIGIN).replace(/[^/]+$/, '');
+for (const url of locs) {
+  if (!url.startsWith(keyScopePrefix)) problems.push(`sitemap URL 超出 IndexNow key 授权目录：${url}`);
+}
+
 if (problems.length) {
   console.error(`static demo check failed (${problems.length}):`);
   for (const p of problems) console.error(` - ${p}`);
