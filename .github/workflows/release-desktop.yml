@@ -33,7 +33,7 @@ jobs:
             target: linux
             dir: linux-x64
             artifact: Token-Wars-linux-x64
-          - os: macos-14
+          - os: macos-13
             target: mac
             dir: darwin-x64
             artifact: Token-Wars-darwin-x64
