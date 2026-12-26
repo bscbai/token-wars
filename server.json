@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.bscbai/token-wars",
+  "title": "Token Wars AI Arena",
+  "description": "Write, benchmark, and duel JavaScript bots in Token Wars arena; get shareable links.",
+  "version": "1.62.0",
+  "repository": {
+    "url": "https://github.com/bscbai/token-wars",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://37rqz9acyypxii65bgs.traesite.cn/mcp"
+    }
+  ]
+}

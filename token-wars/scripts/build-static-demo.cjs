@@ -1940,6 +1940,18 @@ const llmsTxt = `# Token Wars
 - [试玩](${PUBLIC_ORIGIN}/play.html?lang=zh) · [沙盒](${PUBLIC_ORIGIN}/sandbox.html?lang=zh) ·
   [5 分钟上手](${PUBLIC_ORIGIN}/quickstart.zh.html) · [策略图鉴](${PUBLIC_ORIGIN}/strategies.zh.html)
 
+## MCP server (let Claude / Cursor / VS Code write and test bots for you)
+- Remote Streamable HTTP endpoint (no install): https://37rqz9acyypxii65bgs.traesite.cn/mcp
+  (health/metadata: https://37rqz9acyypxii65bgs.traesite.cn/health ; official MCP Registry name: io.github.bscbai/token-wars).
+- Tools: \`get_bot_guide\` (contract + LLM prompt EN/ZH + reference strategies),
+  \`list_maps\`, \`benchmark_policy\` (headless matches vs Gatekeeper on real rules),
+  \`duel_policy\` (spawn-balanced matches vs 5 reference bots + auto-replay duel URL),
+  \`create_challenge_link\` (one-way challenge link). Untrusted policies run in an
+  isolated worker thread with a hard wall-clock timeout.
+- Local stdio (Node 20+): \`node <repo>/token-wars/mcp/stdio.js\`,
+  e.g. \`{"mcpServers":{"token-wars":{"command":"node","args":["<abs path>/token-wars/mcp/stdio.js"]}}}\`.
+- Source & docs: https://github.com/bscbai/token-wars/tree/main/token-wars/mcp
+
 ## Source
 - Repository: https://github.com/bscbai/token-wars (MIT)
 - Self-host: \`cd token-wars && npm install && npm run demo\` (Node 20+)

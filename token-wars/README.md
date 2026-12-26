@@ -329,10 +329,63 @@ connect /bot (botToken handshake)
   aiarena, economy-shop, …).
 - **Anti-cheat**: JWT handshake auth, per-category socket rate limiting,
   payload schema validation middleware.
-- **Tests**: 472 Vitest cases, including protocol parity tests and deterministic
+- **Tests**: 521 Vitest cases, including protocol parity tests and deterministic
   parity-audit tests — plus `npm run smoke`, a real-process check that boots the
   server, runs the sample bot and requires two completed matches, replay frames
   and a working share page (also part of CI).
+
+## MCP server (Claude / Cursor / VS Code)
+
+Token Wars ships a built-in MCP server (`mcp/`, zero new dependencies, Node 20+)
+so your AI coding assistant can write `decide(state)` bots, run real arena
+simulations, and hand you a shareable duel or challenge link right in chat.
+
+| Tool | What it does |
+|------|--------------|
+| `get_bot_guide` | Returns the full bot contract, skills/actions, EN/ZH LLM prompt, and reference strategies (with source code on request) |
+| `list_maps` | Lists the 5 arena maps, obstacle counts, and spawn points |
+| `benchmark_policy` | Runs N headless matches against the Gatekeeper AI on real game rules (invalid-reason breakdown, timeouts, decision latency) |
+| `duel_policy` | Runs spawn-balanced matches against a reference bot (`balanced`, `hunter`, `turtle`, `zoner`, `rusher`) + auto-replay duel URL |
+| `create_challenge_link` | Generates a one-way challenge link (recipients keep their own bot and auto-fight yours) and a sandbox load URL |
+
+Untrusted policies execute in an isolated Node `worker_threads` worker with
+memory limits and a hard wall-clock timeout — an infinite `while (true) {}` gets
+killed instead of blocking the server.
+
+**Option A — remote server (no install, public):**
+
+```json
+{
+  "mcpServers": {
+    "token-wars": {
+      "type": "streamable-http",
+      "url": "https://37rqz9acyypxii65bgs.traesite.cn/mcp"
+    }
+  }
+}
+```
+
+For VS Code (`mcp.json`), use `"servers"` instead of `"mcpServers"` and
+`"type": "http"`. The remote server is also published to the Official MCP
+Registry as `io.github.bscbai/token-wars`.
+
+**Option B — local stdio (runs on your machine):**
+
+```json
+{
+  "mcpServers": {
+    "token-wars": {
+      "command": "node",
+      "args": ["/absolute/path/to/token-wars/token-wars/mcp/stdio.js"]
+    }
+  }
+}
+```
+
+Or start the HTTP transport yourself with `npm run mcp` (listens on
+`http://0.0.0.0:3000/mcp`, override with `PORT`). Run `npm run mcp:stdio` for stdio.
+Try asking Claude or Cursor: *"Use token-wars to design a BFS bot that beats the
+hunter strategy on cache_maze, benchmark it 30 times, and give me a duel link."*
 
 ## Documentation
 

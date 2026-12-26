@@ -274,8 +274,57 @@ connect /bot（botToken 握手）
 - **插件内核**：`Context` / `Loader` / `Scheduler` 以 20Hz 驱动；战斗、挖矿、
   PvE、PvP、世界 Boss、AI 竞技场、经济商城均为独立注册插件。
 - **反作弊**：JWT 握手认证、分类别的 socket 限流、载荷 schema 校验中间件。
-- **测试**：472 个 Vitest 用例，含协议对拍与确定性抽查审计；另有 `npm run smoke`
+- **测试**：521 个 Vitest 用例，含协议对拍与确定性抽查审计；另有 `npm run smoke`
   真实起服务 + 示例 bot，要求两场完整对局、回放帧与可用的分享页（CI 同样执行）。
+
+## MCP 服务器（Claude / Cursor / VS Code 直接帮你写 bot 并测试）
+
+内置零新增依赖的 MCP 服务器（`mcp/`，Node 20+），让你的 AI 编程助手直接在对话里
+编写 `decide(state)` 策略、跑真实规则对局模拟，并生成可分享的对战/挑战链接。
+
+| 工具 | 作用 |
+|------|------|
+| `get_bot_guide` | 返回完整 bot 契约、技能/动作表、中英文 LLM 提示词和参考策略源码 |
+| `list_maps` | 列出 5 张竞技地图、障碍数与出生点 |
+| `benchmark_policy` | 在真实游戏规则下对战内置 Gatekeeper（含非法动作原因、超时、耗时统计） |
+| `duel_policy` | 与 5 种参考策略做出生点均衡对抗，并返回浏览器自动重播链接 |
+| `create_challenge_link` | 生成单向挑战链接（对方保留自己的 bot 自动挑战你）与沙盒载入链接 |
+
+不可信策略在独立的 Node `worker_threads` 中执行，带内存上限和硬超时——遇到
+`while (true) {}` 死循环只会杀掉 worker，不会卡死服务器。
+
+**方式 A：公网远程服务器（免安装，所有人可用）：**
+
+```json
+{
+  "mcpServers": {
+    "token-wars": {
+      "type": "streamable-http",
+      "url": "https://37rqz9acyypxii65bgs.traesite.cn/mcp"
+    }
+  }
+}
+```
+
+VS Code 的 `mcp.json` 请把外层键改为 `"servers"`、`type` 改为 `"http"`。
+本服务器也已发布到官方 MCP Registry，名称为 `io.github.bscbai/token-wars`。
+
+**方式 B：本地 stdio（在本机运行）：**
+
+```json
+{
+  "mcpServers": {
+    "token-wars": {
+      "command": "node",
+      "args": ["/绝对路径/token-wars/token-wars/mcp/stdio.js"]
+    }
+  }
+}
+```
+
+也可以本地运行 `npm run mcp` 启动 HTTP 模式（默认 `0.0.0.0:3000/mcp`，可用 `PORT` 覆盖），
+或 `npm run mcp:stdio` 启动 stdio 模式。可以直接对 AI 说：
+*"用 token-wars 写一个 BFS 绕墙 bot，在 cache_maze 上打赢 hunter 策略，模拟 30 场后把对战链接给我。"*
 
 ## 文档
 

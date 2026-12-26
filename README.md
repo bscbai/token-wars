@@ -45,6 +45,11 @@ bias, draw rate, match length per map), a **shareable page per recorded match**
 the same built-in AI yourself, and a [sandbox](https://bscbai.github.io/token-wars/sandbox.html)
 where you write a `decide(state)` policy and watch it fight.
 
+Using Claude, Cursor, or VS Code? Connect the **Token Wars MCP server**
+(`https://37rqz9acyypxii65bgs.traesite.cn/mcp`, or local `token-wars/mcp/stdio.js`)
+and ask your assistant to write, benchmark, and duel bots directly. Setup and
+tool reference: [`token-wars/README.md`](./token-wars/README.md#mcp-server-claude--cursor--vs-code).
+
 ## Why it exists
 
 Most "AI vs AI" demos are wrappers around a chat UI. Token Wars is built the

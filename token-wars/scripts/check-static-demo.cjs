@@ -104,6 +104,7 @@ if (!fs.existsSync(path.join(OUT, 'llms.txt'))) {
   for (const needle of [
     '/play.html', '/sandbox.html', '/quickstart.html', '/strategies.html',
     'decide(state)', 'bot-protocol', 'MIT', 'cmp=1', 'duel=1', 'chal=1', 'spawn-balanced', 'local draft', 'benchmark versions', 'share=1', 'Share / invite',
+    'https://37rqz9acyypxii65bgs.traesite.cn/mcp', 'benchmark_policy', 'duel_policy',
   ]) {
     if (!llms.includes(needle)) problems.push(`llms.txt 缺少 ${needle}`);
   }
