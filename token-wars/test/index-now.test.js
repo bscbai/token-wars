@@ -147,6 +147,21 @@ describe('IndexNow 纯函数与校验', () => {
 
     const fetchForbidden = async () => mockResponse(403, 'Forbidden');
     expect(await main(['--origin', MIRROR, '--sitemap', tmp, '--skip-verify'], { fetchImpl: fetchForbidden })).toBe(1);
+
+    // 403 SiteVerificationNotCompleted 在第 3 次提交时恢复 202，验证提交阶段自身也会重试
+    let postAttempts = 0;
+    const flakyThenOk = async (url, init) => {
+      if (init.method === 'GET') return mockResponse(200, INDEXNOW_KEY);
+      postAttempts++;
+      if (postAttempts <= 2) return mockResponse(403, 'SiteVerificationNotCompleted');
+      return mockResponse(202, 'Accepted');
+    };
+    expect(await main(
+      ['--origin', MIRROR, '--sitemap', tmp, '--retries', '5', '--retry-delay-ms', '1000'],
+      { fetchImpl: flakyThenOk, sleepImpl: async () => {} },
+    )).toBe(0);
+    // 每次尝试打 2 个端点：第 1 次全 403（2 次 POST），第 2 次全 202（再 2 次 POST）
+    expect(postAttempts).toBe(4);
     fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
   });
 });

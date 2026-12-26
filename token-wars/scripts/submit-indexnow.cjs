@@ -108,17 +108,26 @@ async function main(argv = process.argv.slice(2), deps = {}) {
     console.log(`[indexnow] key file verified: ${verification.keyLocation}`);
   }
 
-  const { results } = await submitIndexNow({
-    origin: opts.origin,
-    urls,
-    key: opts.key,
-    endpoints: opts.endpoints,
-    fetchImpl,
-  });
-  for (const r of results) {
-    console.log(JSON.stringify({ ...r, keyLocation: buildKeyLocation(opts.origin, opts.key), submitted: urls.length }));
+  const sleepImpl = deps.sleepImpl || sleep;
+  for (let attempt = 1; attempt <= opts.retries; attempt++) {
+    const { results } = await submitIndexNow({
+      origin: opts.origin,
+      urls,
+      key: opts.key,
+      endpoints: opts.endpoints,
+      fetchImpl,
+    });
+    for (const r of results) {
+      console.log(JSON.stringify({ attempt, ...r, keyLocation: buildKeyLocation(opts.origin, opts.key), submitted: urls.length }));
+    }
+    if (results.some((r) => r.ok)) return 0;
+    // 403 SiteVerificationNotCompleted / 429 / 5xx 在 Pages 刚部署完时是暂时的，重试提交本身
+    if (attempt < opts.retries && opts.retryDelayMs > 0) {
+      console.warn(`[indexnow] endpoints not ready on attempt ${attempt}/${opts.retries}; retrying in ${opts.retryDelayMs} ms`);
+      await sleepImpl(opts.retryDelayMs);
+    }
   }
-  return results.some((r) => r.ok) ? 0 : 1;
+  return 1;
 }
 
 if (require.main === module) {
