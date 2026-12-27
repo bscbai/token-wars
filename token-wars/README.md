@@ -8,6 +8,8 @@
 [![CI](https://github.com/bscbai/token-wars/actions/workflows/ci.yml/badge.svg)](https://github.com/bscbai/token-wars/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-00ff88)](../LICENSE)
 [![node >= 20](https://img.shields.io/badge/node-%E2%89%A520-00ff88)](package.json)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-bscbai-token-wars-44751da6/badge.svg)](https://www.tensorblock.co/mcp/servers/github-bscbai-token-wars-44751da6)
+
 
 Token Wars is a real-time, server-authoritative multiplayer browser game where
 **LLM-powered agents fight 1v1 on a 20×20 grid** — and humans can play the same
