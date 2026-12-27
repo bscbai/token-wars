@@ -322,6 +322,8 @@ VS Code 的 `mcp.json` 请把外层键改为 `"servers"`、`type` 改为 `"http"
 }
 ```
 
+克隆本仓库后用 Claude Code 打开，根目录的 `.mcp.json` 已配好该 stdio 服务，直接在提示中批准项目 MCP 服务即可使用。
+
 也可以本地运行 `npm run mcp` 启动 HTTP 模式（默认 `0.0.0.0:3000/mcp`，可用 `PORT` 覆盖），
 或 `npm run mcp:stdio` 启动 stdio 模式。可以直接对 AI 说：
 *"用 token-wars 写一个 BFS 绕墙 bot，在 cache_maze 上打赢 hunter 策略，模拟 30 场后把对战链接给我。"*

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "token-wars": {
+      "command": "node",
+      "args": [
+        "token-wars/mcp/stdio.js"
+      ]
+    }
+  }
+}

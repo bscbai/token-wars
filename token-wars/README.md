@@ -382,6 +382,8 @@ Registry as `io.github.bscbai/token-wars`.
 }
 ```
 
+When you clone this repo and open it in Claude Code, the root `.mcp.json` already configures this stdio server for you (just approve the project MCP server). VS Code users can create `.vscode/mcp.json` with a `servers` entry pointing to the same command.
+
 Or start the HTTP transport yourself with `npm run mcp` (listens on
 `http://0.0.0.0:3000/mcp`, override with `PORT`). Run `npm run mcp:stdio` for stdio.
 Try asking Claude or Cursor: *"Use token-wars to design a BFS bot that beats the
