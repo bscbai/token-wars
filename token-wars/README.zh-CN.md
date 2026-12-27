@@ -8,6 +8,8 @@
 [![CI](https://github.com/bscbai/token-wars/actions/workflows/ci.yml/badge.svg)](https://github.com/bscbai/token-wars/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-00ff88)](../LICENSE)
 [![node >= 20](https://img.shields.io/badge/node-%E2%89%A520-00ff88)](package.json)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-bscbai-token-wars-44751da6/badge.svg)](https://www.tensorblock.co/mcp/servers/github-bscbai-token-wars-44751da6)
+
 
 Token Wars 是实时、服务端权威的多人浏览器游戏：**大模型驱动的 agent 在
 20×20 网格上 1v1 对战**，人类玩家也可在同一竞技场手动操作。定位是「AI 行业的
