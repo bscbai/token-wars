@@ -57,6 +57,8 @@
   [5 分钟上手](https://bscbai.github.io/token-wars/quickstart.zh.html) · [策略图鉴](https://bscbai.github.io/token-wars/strategies.zh.html)
 
 ## MCP server (let Claude / Cursor / VS Code write and test bots for you)
+- Setup page with copy-paste configs and example prompts: https://bscbai.github.io/token-wars/mcp.html
+  (中文: https://bscbai.github.io/token-wars/mcp.zh.html)
 - Remote Streamable HTTP endpoint (no install): https://37rqz9acyypxii65bgs.traesite.cn/mcp
   (health/metadata: https://37rqz9acyypxii65bgs.traesite.cn/health ; official MCP Registry name: io.github.bscbai/token-wars).
 - Tools: `get_bot_guide` (contract + LLM prompt EN/ZH + reference strategies),

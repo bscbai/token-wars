@@ -50,7 +50,7 @@ for (const file of htmlFiles) {
   }
 
   // 双语页必须互相声明 hreflang
-  if (/^(index|benchmark|daily|quickstart|strategies|match-\d+)(\.zh)?\.html$/.test(file)) {
+  if (/^(index|benchmark|daily|quickstart|mcp|strategies|match-\d+)(\.zh)?\.html$/.test(file)) {
     const langs = [...html.matchAll(/hreflang="(en|zh)" href="([^"]+)"/g)].map((m) => m[1]);
     if (!langs.includes('en') || !langs.includes('zh')) where('缺少 hreflang 互指');
   }
@@ -59,6 +59,8 @@ for (const file of htmlFiles) {
   for (const m of html.matchAll(/href="([^"]+)"/g)) {
     let href = m[1];
     if (href.startsWith('#')) continue;
+    // 自定义协议（如 cursor:// 的 MCP 一键安装）不是站内文件链接
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href) && !/^https?:/i.test(href)) continue;
     if (/^https?:/.test(href)) {
       if (!href.startsWith(PUBLIC_ORIGIN)) continue;
       href = href.slice(PUBLIC_ORIGIN.length).replace(/^\//, '') || 'index.html';
@@ -102,7 +104,7 @@ if (!fs.existsSync(path.join(OUT, 'llms.txt'))) {
 } else {
   const llms = read('llms.txt');
   for (const needle of [
-    '/play.html', '/sandbox.html', '/quickstart.html', '/strategies.html',
+    '/play.html', '/sandbox.html', '/quickstart.html', '/mcp.html', '/strategies.html',
     'decide(state)', 'bot-protocol', 'MIT', 'cmp=1', 'duel=1', 'chal=1', 'spawn-balanced', 'local draft', 'benchmark versions', 'share=1', 'Share / invite',
     'https://37rqz9acyypxii65bgs.traesite.cn/mcp', 'benchmark_policy', 'duel_policy',
   ]) {

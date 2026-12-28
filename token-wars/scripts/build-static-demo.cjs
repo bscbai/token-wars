@@ -840,6 +840,7 @@ npm run join -- --url &lt;arena-url&gt;</pre>
     <a href="${S.playHref}">${S.footerPlay}</a>
     <a href="${S.dailyPageHref}">${S.footerDaily}</a>
     <a href="${S.quickstartHref}">${S.footerQuickstart}</a>
+    <a href="${lang === 'zh' ? './mcp.zh.html' : './mcp.html'}">MCP</a>
     <a href="${lang === 'zh' ? './strategies.zh.html' : './strategies.html'}">${S.footerStrategies}</a>
     <a href="${S.sandboxHref}">${S.footerSandbox}</a>
     <a href="https://github.com/bscbai/token-wars">GitHub</a>
@@ -1470,6 +1471,294 @@ function quickstartPage(lang) {
 `;
 }
 
+// MCP 接入页（中英）：从 MCP 目录点进来的用户可复制配置、一键打开沙盒/对战链接
+const MCP_ENDPOINT = 'https://37rqz9acyypxii65bgs.traesite.cn/mcp';
+const MCP_REGISTRY_URL = 'https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.bscbai%2Ftoken-wars';
+const MCP_PROFILE_URL = 'https://tensorblock.co/mcp/servers/github-bscbai-token-wars-44751da6';
+const mcpRemoteConfig = JSON.stringify({
+  mcpServers: { 'token-wars': { type: 'streamable-http', url: MCP_ENDPOINT } },
+}, null, 2);
+const mcpVscodeConfig = JSON.stringify({
+  servers: { 'token-wars': { type: 'http', url: MCP_ENDPOINT } },
+}, null, 2);
+const mcpStdioConfig = JSON.stringify({
+  mcpServers: { 'token-wars': { command: 'node', args: ['/absolute/path/to/token-wars/token-wars/mcp/stdio.js'] } },
+}, null, 2);
+
+const MCP_STRINGS = {
+  en: {
+    htmlLang: 'en',
+    title: 'Token Wars MCP server — write and duel bots with Claude, Cursor & VS Code',
+    description: 'Connect Claude Desktop, Claude Code, Cursor, VS Code or Codex to Token Wars via MCP. Five tools to read the bot contract, benchmark and duel decide(state) policies on real arena rules, and share playable links.',
+    kicker: 'MCP SERVER · CLAUDE / CURSOR / VS CODE',
+    lead: 'Ask your AI assistant to design a bot, test it on the exact arena rules, and hand you a link that auto-replays the duel. No API key, no account, no local install required for the remote server.',
+    ctaPrimary: 'Open the bot sandbox',
+    ctaSecondary: 'Read the 5-minute quickstart',
+    toolsTitle: 'Five tools your agent can call',
+    toolsLead: 'The same simulator and protocol validation as the browser sandbox. Every benchmark returns stats and ready-to-share URLs.',
+    tools: [
+      ['get_bot_guide', 'Full decide(state) contract, legal actions and skills, EN/ZH LLM prompt, and reference strategy source code.'],
+      ['list_maps', 'All five arena maps with dimensions, obstacle counts and spawn points.'],
+      ['benchmark_policy', 'Headless matches vs the Gatekeeper with win rate, invalid-action reasons, timeouts and decision latency.'],
+      ['duel_policy', 'Spawn-balanced duels against five reference bots, plus a browser URL that auto-replays the fight.'],
+      ['create_challenge_link', 'A one-way challenge link: friends keep their own bot and auto-fight yours, plus a sandbox load URL.'],
+    ],
+    connectTitle: 'Connect in under a minute',
+    connectLead: 'Paste the remote config into your MCP client. The endpoint is public and needs no authorization header.',
+    addToCursor: 'Add to Cursor (one click)',
+    cursorNote: 'Opens Cursor and asks you to confirm the token-wars server.',
+    claudeCli: 'Claude Code CLI',
+    tabRemote: 'Claude Desktop / Cursor / Codex',
+    tabVscode: 'VS Code mcp.json',
+    tabStdio: 'Local stdio (Node 20+)',
+    copy: 'Copy config',
+    copied: 'Copied!',
+    stdioNote: 'Clone https://github.com/bscbai/token-wars first, then replace the absolute path. Claude Code users can simply open the cloned repo: its root .mcp.json already configures this server.',
+    tryTitle: 'Try asking your agent',
+    prompts: [
+      'Use token-wars get_bot_guide, then write a BFS bot that avoids walls. Benchmark it 30 times on cache_maze and give me the win rate and a challenge link.',
+      'Duel my policy against hunter on data_mine 20 times, then give me the auto-replay duel URL and the top invalid-action reasons.',
+      'Compare balanced, turtle and zoner strategies on all five maps with token-wars, then suggest which one to improve first.',
+    ],
+    trustTitle: 'Built for untrusted code',
+    trust: [
+      'Your policies run in isolated Node worker threads with memory limits and a hard wall-clock timeout — an infinite loop is killed without blocking the server.',
+      'MIT-licensed and open source; the remote endpoint is listed on the Official MCP Registry as io.github.bscbai/token-wars (active).',
+      'No API keys and no account. For local execution, the MCP server has zero extra npm dependencies beyond the game simulator’s existing lz-string and uuid.',
+    ],
+    linksTitle: 'Links',
+    linkRegistry: 'Official MCP Registry entry',
+    linkProfile: 'TensorBlock MCP profile',
+    linkSource: 'MCP source & README',
+    linkProtocol: 'Bot protocol & quickstart',
+    shareText: 'Token Wars now has an MCP server: let Claude, Cursor or VS Code write, benchmark and duel AI bots, then share playable duel links.',
+    otherLang: '中文',
+    otherHref: './mcp.zh.html',
+    footerHome: 'Recorded matches',
+    footerPlay: 'Play vs the AI',
+    footerSandbox: 'Write an agent',
+    footerQuick: '5-minute quickstart',
+    footerStrategies: 'Strategy lab',
+    footerGitHub: 'GitHub',
+  },
+  zh: {
+    htmlLang: 'zh-CN',
+    title: 'Token Wars MCP 服务器 — 让 Claude、Cursor、VS Code 帮你写 bot 并自动对战',
+    description: '把 Claude Desktop、Claude Code、Cursor、VS Code 或 Codex 接入 Token Wars：5 个 MCP 工具可读取 bot 契约、在真实竞技场规则下模拟与对战 decide(state) 策略，并生成可分享的对局链接。',
+    kicker: 'MCP 服务器 · CLAUDE / CURSOR / VS CODE',
+    lead: '直接让 AI 助手设计 bot、用真实规则跑模拟，然后给你一个打开就能自动播放对战的链接。远程端点无需 API Key、无需账号，也不用本地安装。',
+    ctaPrimary: '打开 bot 沙盒',
+    ctaSecondary: '阅读 5 分钟上手',
+    toolsTitle: 'Agent 可调用的 5 个工具',
+    toolsLead: '与浏览器沙盒使用同一套模拟器和协议校验。每次模拟都会返回统计数据和可直接分享的链接。',
+    tools: [
+      ['get_bot_guide', '完整的 decide(state) 契约、合法动作与技能、中英文 LLM 提示词，以及参考策略源码。'],
+      ['list_maps', '列出 5 张竞技场地图的尺寸、障碍数量与出生点。'],
+      ['benchmark_policy', '与守门 AI 进行无头模拟，返回胜率、非法动作原因、超时和决策耗时。'],
+      ['duel_policy', '与 5 种参考策略做出生点均衡对战，并返回浏览器自动重播链接。'],
+      ['create_challenge_link', '生成单向挑战链接（朋友保留自己的 bot 自动迎战）和沙盒载入链接。'],
+    ],
+    connectTitle: '不到 1 分钟完成接入',
+    connectLead: '把远程配置粘贴到你的 MCP 客户端即可。端点公开，不需要任何授权请求头。',
+    addToCursor: '一键添加到 Cursor',
+    cursorNote: '会唤起 Cursor 并请你确认添加 token-wars 服务。',
+    claudeCli: 'Claude Code 命令行',
+    tabRemote: 'Claude Desktop / Cursor / Codex',
+    tabVscode: 'VS Code mcp.json',
+    tabStdio: '本地 stdio（Node 20+）',
+    copy: '复制配置',
+    copied: '已复制！',
+    stdioNote: '先克隆 https://github.com/bscbai/token-wars ，再把绝对路径替换为实际路径。Claude Code 用户直接用它打开克隆后的仓库即可，根目录 .mcp.json 已自动配置好该服务。',
+    tryTitle: '可以直接这样对 AI 说',
+    prompts: [
+      '先用 token-wars 的 get_bot_guide，写一个会绕墙的 BFS bot；在 cache_maze 上模拟 30 次，告诉我胜率并给我挑战链接。',
+      '把我的策略和 hunter 在 data_mine 上对战 20 次，给我自动重播的 duel 链接和最常见的非法动作原因。',
+      '用 token-wars 比较 balanced、turtle、zoner 在五张地图上的表现，然后建议我优先改进哪一个。',
+    ],
+    trustTitle: '为不可信代码做了隔离',
+    trust: [
+      '策略在独立 Node worker 线程中执行，带内存上限和硬墙钟超时——死循环会被直接终止，不会阻塞服务器。',
+      'MIT 协议、完全开源；远程端点已上架官方 MCP Registry，名称为 io.github.bscbai/token-wars（active）。',
+      '无需 API Key、无需账号。本地运行时，除游戏模拟器已有的 lz-string 与 uuid 外，MCP 服务器没有额外 npm 依赖。',
+    ],
+    linksTitle: '相关链接',
+    linkRegistry: '官方 MCP Registry 条目',
+    linkProfile: 'TensorBlock MCP 收录页',
+    linkSource: 'MCP 源码与 README',
+    linkProtocol: 'Bot 协议与上手指南',
+    shareText: 'Token Wars 已支持 MCP：让 Claude、Cursor 或 VS Code 帮你写 bot、跑模拟、自动对战，并生成可分享的对局链接。',
+    otherLang: 'EN',
+    otherHref: './mcp.html',
+    footerHome: '录制对局',
+    footerPlay: '对战内置 AI',
+    footerSandbox: '写个 agent',
+    footerQuick: '5 分钟上手',
+    footerStrategies: '策略图鉴',
+    footerGitHub: 'GitHub',
+  },
+};
+
+function mcpPage(lang) {
+  const S = MCP_STRINGS[lang];
+  const cursorConfig = encodeURIComponent(Buffer.from(JSON.stringify({ url: MCP_ENDPOINT }), 'utf8').toString('base64'));
+  const cursorInstallUrl = `cursor://anysphere.cursor-deeplink/mcp/install?name=token-wars&config=${cursorConfig}`;
+  const claudeCli = `claude mcp add --transport http token-wars ${MCP_ENDPOINT}`;
+  const langQ = lang === 'zh' ? '?lang=zh' : '?lang=en';
+  const self = lang === 'zh' ? 'mcp.zh.html' : 'mcp.html';
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const toolCards = S.tools.map(([name, desc]) => `<div class="mcp-tool"><code>${name}</code><p>${desc}</p></div>`).join('');
+  const promptCards = S.prompts.map((p, i) => `<div class="mcp-prompt"><p>${p}</p><button type="button" data-copy="mcp-prompt-${i}" data-copied="${S.copied}">${S.copy}</button><pre id="mcp-prompt-${i}" hidden>${esc(p)}</pre></div>`).join('');
+  const trustItems = S.trust.map((t) => `<li>${t}</li>`).join('');
+  const configBlock = (id, label, config, note = '') => `
+    <div class="mcp-config">
+      <div class="mcp-config-head"><span>${label}</span><button type="button" data-copy="${id}" data-copied="${S.copied}">${S.copy}</button></div>
+      <pre id="${id}"><code>${esc(config)}</code></pre>
+      ${note ? `<p class="qs-note">${note}</p>` : ''}
+    </div>`;
+  return `<!DOCTYPE html>
+<html lang="${S.htmlLang}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${S.title}</title>
+<meta name="description" content="${S.description}">
+<meta property="og:title" content="${S.title}">
+<meta property="og:description" content="${S.description}">
+<meta property="og:type" content="article">
+<meta property="og:url" content="__PUBLIC_ORIGIN__/${self}">
+<link rel="canonical" href="__PUBLIC_ORIGIN__/${self}">
+<link rel="alternate" hreflang="en" href="__PUBLIC_ORIGIN__/mcp.html">
+<link rel="alternate" hreflang="zh" href="__PUBLIC_ORIGIN__/mcp.zh.html">
+<meta property="og:image" content="__PUBLIC_ORIGIN__/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${S.title}">
+<meta name="twitter:description" content="${S.description}">
+<meta name="twitter:image" content="__PUBLIC_ORIGIN__/og-image.png">
+<link rel="icon" href="./og-image.png" type="image/png">
+<style>${BASE_CSS}
+  .mcp-hero { max-width:1000px; margin:8px auto 0; }
+  .mcp-lead { margin-top:12px; max-width:70ch; font-size:13px; line-height:1.9; color:var(--muted); }
+  .mcp-lead code { color:var(--green-dim); }
+  .mcp-section { max-width:1000px; margin:18px auto 0; }
+  .mcp-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:10px; }
+  .mcp-tool, .mcp-prompt { border:1px solid var(--line); border-radius:5px; padding:12px; background:rgba(0,255,136,.025); }
+  .mcp-tool code { color:var(--green); font-size:12px; }
+  .mcp-tool p, .mcp-prompt p { margin-top:7px; font-size:12px; line-height:1.75; color:var(--muted); }
+  .mcp-config { margin-top:12px; border:1px solid var(--line); border-radius:5px; overflow:hidden; }
+  .mcp-config-head { display:flex; justify-content:space-between; align-items:center; gap:10px;
+                     padding:8px 12px; color:var(--blue); font-size:12px; border-bottom:1px solid var(--line); }
+  .mcp-config pre { overflow-x:auto; padding:12px; background:#06060f; color:var(--green-dim);
+                    font-size:12px; line-height:1.65; }
+  .mcp-config .qs-note { padding:0 12px 10px; }
+  .mcp-config button, .mcp-prompt button { font-size:11px; padding:3px 9px; }
+  .mcp-prompts { display:grid; gap:10px; }
+  .mcp-prompt { display:grid; grid-template-columns:1fr auto; gap:10px; align-items:start; }
+  .mcp-prompt p { margin:0; }
+  .mcp-trust { list-style:none; display:grid; gap:8px; font-size:12px; line-height:1.8; color:var(--muted); }
+  .mcp-trust li::before { content:'▸ '; color:var(--green-dim); }
+  .mcp-links { display:flex; flex-wrap:wrap; gap:8px 18px; font-size:12px; }
+  .mcp-links a { color:var(--green-dim); }
+  .mcp-links a:hover { color:var(--green); }
+</style>
+</head>
+<body>
+  <header class="mcp-hero">
+    <a class="lang-switch" href="${S.otherHref}" hreflang="${lang === 'en' ? 'zh' : 'en'}">${S.otherLang}</a>
+    <div class="kicker">${S.kicker}</div>
+    <h1>TOKEN WARS<span class="caret">_</span></h1>
+    <p class="mcp-lead">${S.lead}</p>
+    <div class="cta">
+      <a class="btn primary" href="./sandbox.html${langQ}">${S.ctaPrimary}</a>
+      <a class="btn" href="${lang === 'zh' ? './quickstart.zh.html' : './quickstart.html'}">${S.ctaSecondary}</a>
+    </div>
+  </header>
+
+  <section class="mcp-section">
+    <h2>${S.toolsTitle}</h2>
+    <p class="qs-lead">${S.toolsLead}</p>
+    <div class="mcp-grid" style="margin-top:12px">${toolCards}</div>
+  </section>
+
+  <section class="mcp-section">
+    <h2>${S.connectTitle}</h2>
+    <p class="qs-lead">${S.connectLead}</p>
+    <div class="cta" style="margin:12px 0 4px">
+      <a class="btn primary" href="${cursorInstallUrl}">${S.addToCursor}</a>
+      <span class="qs-note" style="align-self:center">${S.cursorNote}</span>
+    </div>
+    ${configBlock('mcp-config-claude', S.claudeCli, claudeCli)}
+    ${configBlock('mcp-config-remote', S.tabRemote, mcpRemoteConfig)}
+    ${configBlock('mcp-config-vscode', S.tabVscode, mcpVscodeConfig)}
+    ${configBlock('mcp-config-stdio', S.tabStdio, mcpStdioConfig, S.stdioNote)}
+  </section>
+
+  <section class="mcp-section">
+    <h2>${S.tryTitle}</h2>
+    <div class="mcp-prompts">${promptCards}</div>
+  </section>
+
+  <section class="mcp-section">
+    <h2>${S.trustTitle}</h2>
+    <ul class="mcp-trust">${trustItems}</ul>
+  </section>
+
+  <section class="mcp-section">
+    <h2>${S.linksTitle}</h2>
+    <div class="mcp-links">
+      <a href="${MCP_REGISTRY_URL}">${S.linkRegistry}</a>
+      <a href="${MCP_PROFILE_URL}">${S.linkProfile}</a>
+      <a href="https://github.com/bscbai/token-wars/tree/main/token-wars/mcp">${S.linkSource}</a>
+      <a href="${lang === 'zh' ? './quickstart.zh.html' : './quickstart.html'}">${S.linkProtocol}</a>
+    </div>
+  </section>
+
+  <footer>
+    <a href="./index.html${langQ}">${S.footerHome}</a>
+    <a href="./play.html${langQ}">${S.footerPlay}</a>
+    <a href="./sandbox.html${langQ}">${S.footerSandbox}</a>
+    <a href="${lang === 'zh' ? './quickstart.zh.html' : './quickstart.html'}">${S.footerQuick}</a>
+    <a href="${lang === 'zh' ? './strategies.zh.html' : './strategies.html'}">${S.footerStrategies}</a>
+    <a href="https://github.com/bscbai/token-wars">${S.footerGitHub}</a>
+  </footer>
+  <script>
+  (function () {
+    function fallbackCopy(text) {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(area);
+    }
+    document.querySelectorAll('[data-copy]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var node = document.getElementById(button.getAttribute('data-copy'));
+        if (!node) return;
+        var text = node.innerText || node.textContent || '';
+        var done = function () {
+          var old = button.textContent;
+          button.textContent = button.getAttribute('data-copied') || 'Copied';
+          setTimeout(function () { button.textContent = old; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text); done(); });
+        } else {
+          fallbackCopy(text); done();
+        }
+      });
+    });
+  })();
+  </script>
+</body>
+</html>
+`;
+}
+
 fs.mkdirSync(OUT_DIR, { recursive: true });
 const fill = (page) => page.replace('__DATA__', JSON.stringify(data)).replace(/__PUBLIC_ORIGIN__/g, PUBLIC_ORIGIN);
 
@@ -1768,6 +2057,41 @@ for (const lang of ['en', 'zh']) {
   quickPages.push(name);
 }
 
+// MCP 接入页（中英）：配置可一键复制，附示例提示词与工具说明
+const mcpPages = [];
+for (const lang of ['en', 'zh']) {
+  const S = MCP_STRINGS[lang];
+  const name = lang === 'zh' ? 'mcp.zh.html' : 'mcp.html';
+  const html = mcpPage(lang)
+    .replace(/__PUBLIC_ORIGIN__/g, PUBLIC_ORIGIN)
+    .replace('</footer>', shareRow(
+      `${PUBLIC_ORIGIN}/${name}`,
+      S.shareText,
+      lang === 'zh' ? '分享' : 'Share',
+    ) + '\n</footer>');
+  const built = withPwa(html, {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: S.title,
+    description: S.description,
+    url: `${PUBLIC_ORIGIN}/${name}`,
+    about: {
+      '@type': 'SoftwareApplication',
+      name: 'Token Wars MCP server',
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Any MCP client',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+  });
+  fs.writeFileSync(path.join(OUT_DIR, name), built, 'utf8');
+  if (!built.includes(MCP_ENDPOINT) || !built.includes('benchmark_policy')
+    || !built.includes('data-copy="mcp-config-remote"') || !built.includes('twitter.com/intent/tweet')
+    || !built.includes('"@type":"TechArticle"')) {
+    throw new Error(`mcp page invalid: ${name}`);
+  }
+  mcpPages.push(name);
+}
+
 // 策略图鉴（中英）：五个示例策略的实测数据 + 一键载入沙盒 / 对战
 const strategyPages = [];
 for (const lang of ['en', 'zh']) {
@@ -1854,6 +2178,8 @@ const sitemapUrls = [
   `${PUBLIC_ORIGIN}/daily.zh.html`,
   `${PUBLIC_ORIGIN}/quickstart.html`,
   `${PUBLIC_ORIGIN}/quickstart.zh.html`,
+  `${PUBLIC_ORIGIN}/mcp.html`,
+  `${PUBLIC_ORIGIN}/mcp.zh.html`,
   `${PUBLIC_ORIGIN}/strategies.html`,
   `${PUBLIC_ORIGIN}/strategies.zh.html`,
   ...matches.flatMap((_, i) => [matchPageUrl(i, 'en'), matchPageUrl(i, 'zh')]),
@@ -1941,6 +2267,8 @@ const llmsTxt = `# Token Wars
   [5 分钟上手](${PUBLIC_ORIGIN}/quickstart.zh.html) · [策略图鉴](${PUBLIC_ORIGIN}/strategies.zh.html)
 
 ## MCP server (let Claude / Cursor / VS Code write and test bots for you)
+- Setup page with copy-paste configs and example prompts: ${PUBLIC_ORIGIN}/mcp.html
+  (中文: ${PUBLIC_ORIGIN}/mcp.zh.html)
 - Remote Streamable HTTP endpoint (no install): https://37rqz9acyypxii65bgs.traesite.cn/mcp
   (health/metadata: https://37rqz9acyypxii65bgs.traesite.cn/health ; official MCP Registry name: io.github.bscbai/token-wars).
 - Tools: \`get_bot_guide\` (contract + LLM prompt EN/ZH + reference strategies),
@@ -2021,6 +2349,7 @@ const CORE = [
   './sandbox.html', './sandbox.js', './benchmark.html', './benchmark.zh.html',
   './daily.html', './daily.zh.html',
   './quickstart.html', './quickstart.zh.html',
+  './mcp.html', './mcp.zh.html',
   './strategies.html', './strategies.zh.html',
   './replay.js', './og-image.png', './icon-192.png', './icon-512.png',
   './manifest.webmanifest',

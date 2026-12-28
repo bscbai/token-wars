@@ -15,6 +15,8 @@ const CORE = [
   "./daily.zh.html",
   "./quickstart.html",
   "./quickstart.zh.html",
+  "./mcp.html",
+  "./mcp.zh.html",
   "./strategies.html",
   "./strategies.zh.html",
   "./replay.js",
