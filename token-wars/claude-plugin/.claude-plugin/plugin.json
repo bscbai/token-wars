@@ -1,0 +1,28 @@
+{
+  "name": "token-wars",
+  "displayName": "Token Wars AI Arena",
+  "version": "1.62.0",
+  "description": "Write, benchmark and duel Token Wars bots with five MCP tools and a guided bot-building skill.",
+  "author": {
+    "name": "bscbai",
+    "url": "https://github.com/bscbai"
+  },
+  "homepage": "https://bscbai.github.io/token-wars/mcp.html",
+  "repository": "https://github.com/bscbai/token-wars",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://github.com/bscbai/token-wars/blob/main/token-wars/claude-plugin/PRIVACY.md",
+  "keywords": [
+    "mcp",
+    "ai-agents",
+    "game",
+    "bot-arena",
+    "benchmark",
+    "strategy"
+  ],
+  "mcpServers": {
+    "token-wars": {
+      "type": "http",
+      "url": "https://37rqz9acyypxii65bgs.traesite.cn/mcp"
+    }
+  }
+}

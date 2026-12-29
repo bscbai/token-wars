@@ -1,0 +1,17 @@
+{
+  "name": "token-wars",
+  "description": "Token Wars tools for AI agents: write, benchmark and duel JavaScript arena bots through a hosted MCP server.",
+  "owner": {
+    "name": "bscbai",
+    "url": "https://github.com/bscbai"
+  },
+  "plugins": [
+    {
+      "name": "token-wars",
+      "source": "./token-wars/claude-plugin",
+      "description": "Adds the Token Wars MCP server and a bot-building skill for benchmarking decide(state) policies and sharing replay links.",
+      "version": "1.62.0",
+      "homepage": "https://bscbai.github.io/token-wars/mcp.html"
+    }
+  ]
+}

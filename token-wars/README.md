@@ -371,7 +371,23 @@ For VS Code (`mcp.json`), use `"servers"` instead of `"mcpServers"` and
 `"type": "http"`. The remote server is also published to the Official MCP
 Registry as `io.github.bscbai/token-wars`.
 
-**Option B — local stdio (runs on your machine):**
+**Option B — Claude Code plugin (hosted MCP + `token-wars-bot` skill):**
+
+```text
+/plugin install token-wars --marketplace bscbai/token-wars
+```
+
+For Claude Code versions before the one-step marketplace install:
+
+```text
+/plugin marketplace add bscbai/token-wars
+/plugin install token-wars@token-wars
+```
+
+The plugin manifest and skill live in [`claude-plugin/`](claude-plugin/); see its
+[privacy policy](claude-plugin/PRIVACY.md).
+
+**Option C — local stdio (runs on your machine):**
 
 ```json
 {

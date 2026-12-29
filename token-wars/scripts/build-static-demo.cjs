@@ -1508,6 +1508,7 @@ const MCP_STRINGS = {
     addToCursor: 'Add to Cursor (one click)',
     cursorNote: 'Opens Cursor and asks you to confirm the token-wars server.',
     claudeCli: 'Claude Code CLI',
+    claudePlugin: 'Claude Code plugin (MCP + bot-building skill)',
     tabRemote: 'Claude Desktop / Cursor / Codex',
     tabVscode: 'VS Code mcp.json',
     tabStdio: 'Local stdio (Node 20+)',
@@ -1563,6 +1564,7 @@ const MCP_STRINGS = {
     addToCursor: '一键添加到 Cursor',
     cursorNote: '会唤起 Cursor 并请你确认添加 token-wars 服务。',
     claudeCli: 'Claude Code 命令行',
+    claudePlugin: 'Claude Code 插件（MCP + bot 构建 skill）',
     tabRemote: 'Claude Desktop / Cursor / Codex',
     tabVscode: 'VS Code mcp.json',
     tabStdio: '本地 stdio（Node 20+）',
@@ -1603,6 +1605,7 @@ function mcpPage(lang) {
   const cursorConfig = encodeURIComponent(Buffer.from(JSON.stringify({ url: MCP_ENDPOINT }), 'utf8').toString('base64'));
   const cursorInstallUrl = `cursor://anysphere.cursor-deeplink/mcp/install?name=token-wars&config=${cursorConfig}`;
   const claudeCli = `claude mcp add --transport http token-wars ${MCP_ENDPOINT}`;
+  const claudePlugin = '/plugin install token-wars --marketplace bscbai/token-wars';
   const langQ = lang === 'zh' ? '?lang=zh' : '?lang=en';
   const self = lang === 'zh' ? 'mcp.zh.html' : 'mcp.html';
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1688,6 +1691,7 @@ function mcpPage(lang) {
       <a class="btn primary" href="${cursorInstallUrl}">${S.addToCursor}</a>
       <span class="qs-note" style="align-self:center">${S.cursorNote}</span>
     </div>
+    ${configBlock('mcp-config-plugin', S.claudePlugin, claudePlugin)}
     ${configBlock('mcp-config-claude', S.claudeCli, claudeCli)}
     ${configBlock('mcp-config-remote', S.tabRemote, mcpRemoteConfig)}
     ${configBlock('mcp-config-vscode', S.tabVscode, mcpVscodeConfig)}

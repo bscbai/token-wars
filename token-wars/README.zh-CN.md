@@ -311,7 +311,23 @@ connect /bot（botToken 握手）
 VS Code 的 `mcp.json` 请把外层键改为 `"servers"`、`type` 改为 `"http"`。
 本服务器也已发布到官方 MCP Registry，名称为 `io.github.bscbai/token-wars`。
 
-**方式 B：本地 stdio（在本机运行）：**
+**方式 B：Claude Code 插件（托管 MCP + `token-wars-bot` 技能）：**
+
+```text
+/plugin install token-wars --marketplace bscbai/token-wars
+```
+
+旧版 Claude Code 可分两步：
+
+```text
+/plugin marketplace add bscbai/token-wars
+/plugin install token-wars@token-wars
+```
+
+插件清单与技能位于 [`claude-plugin/`](claude-plugin/)，隐私说明见
+[PRIVACY.md](claude-plugin/PRIVACY.md)。
+
+**方式 C：本地 stdio（在本机运行）：**
 
 ```json
 {
