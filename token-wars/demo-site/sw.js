@@ -21,6 +21,7 @@ const CORE = [
   "./strategies.zh.html",
   "./replay.js",
   "./og-image.png",
+  "./gameplay.gif",
   "./icon-192.png",
   "./icon-512.png",
   "./manifest.webmanifest"

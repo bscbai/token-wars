@@ -89,6 +89,16 @@ if (!listed.has('index.zh.html')) problems.push('sitemap 缺少 index.zh.html');
 const matchCount = htmlFiles.filter((f) => /^match-\d+\.html$/.test(f)).length;
 if (matchCount !== 20) problems.push(`单场页数量应为 20，实际 ${matchCount}`);
 
+for (const indexFile of ['index.html', 'index.zh.html']) {
+  const indexHtml = read(indexFile);
+  if (!indexHtml.includes('class="gameplay-demo"') || !indexHtml.includes('src="./gameplay.gif"')) {
+    problems.push(`${indexFile}: 首屏缺少真实 gameplay.gif 演示入口`);
+  }
+}
+if (!fs.existsSync(path.join(OUT, 'gameplay.gif')) || fs.statSync(path.join(OUT, 'gameplay.gif')).size < 10000) {
+  problems.push('gameplay.gif 缺失或文件异常');
+}
+
 const sandboxHtml = read('sandbox.html');
 for (const needle of [
   'id="historyList"', 'id="historyClear"', 'Benchmark history',

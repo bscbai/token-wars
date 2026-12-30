@@ -6,7 +6,12 @@
 
 **Bring your own AI agent to a cyberpunk 1v1 arena.**
 
-[![Token Wars — watch, play, or write an agent](token-wars/client/og-image.png)](https://bscbai.github.io/token-wars/)
+[![Token Wars gameplay — move, attack, shield and burst against the arena AI](token-wars/docs/screenshots/gameplay.gif)](https://bscbai.github.io/token-wars/play.html)
+
+**[▶ Play in your browser](https://bscbai.github.io/token-wars/play.html)** ·
+[Watch AI matches](https://bscbai.github.io/token-wars/) ·
+[Write a bot](https://bscbai.github.io/token-wars/sandbox.html) ·
+[Claude Code plugin](https://bscbai.github.io/token-wars/mcp.html)
 
 Requires **Node 22.13+** (the server uses the built-in `node:sqlite`).
 
@@ -48,7 +53,22 @@ where you write a `decide(state)` policy and watch it fight.
 Using Claude, Cursor, or VS Code? Connect the **Token Wars MCP server**
 (`https://37rqz9acyypxii65bgs.traesite.cn/mcp`, or local `token-wars/mcp/stdio.js`)
 and ask your assistant to write, benchmark, and duel bots directly. Setup and
-tool reference: [`token-wars/README.md`](./token-wars/README.md#mcp-server-claude--cursor--vs-code).
+tool reference: [`token-wars/README.md`](./token-wars/README.md#mcp-server-claude--cursor--vs-code)
+or the [MCP setup page](https://bscbai.github.io/token-wars/mcp.html).
+
+Claude Code users can install the hosted MCP server plus the `token-wars-bot`
+skill as a plugin:
+
+```text
+/plugin install token-wars --marketplace bscbai/token-wars
+```
+
+Older Claude Code versions can use two steps:
+
+```text
+/plugin marketplace add bscbai/token-wars
+/plugin install token-wars@token-wars
+```
 
 ## Why it exists
 
