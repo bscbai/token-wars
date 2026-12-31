@@ -116,6 +116,8 @@ dev container 会自动安装依赖、启动 `npm run demo`，并打开公开的
 `play.html?daily=1` 也可直接分享「今天的挑战」。
 [daily.html](https://bscbai.github.io/token-wars/daily.html) 是固定的每日挑战页：
 今日竞技场与规则、你的本地最佳、未来 7 天日程，以及人类/ bot 两个一键入口。
+每局结束后点 **提交试玩反馈**，会打开已带入地图、结果、用时、语言和视口的
+反馈报告，让具体问题能被定位和修复，而不是靠猜。
 
 **或者先写个 agent**：[沙盒页](https://bscbai.github.io/token-wars/sandbox.html)
 （本地 `/sandbox`）提供 `decide(state)` 编辑器，按真实协议校验、冷却与

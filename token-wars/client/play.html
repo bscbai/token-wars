@@ -92,7 +92,8 @@
   .restart:hover { background:#1b3529; }
   .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
   .actions .restart { margin-top:0; flex:1 1 auto; }
-  #share[hidden], #shareCard[hidden] { display:none; }
+  .actions a.restart { display:inline-flex; align-items:center; text-decoration:none; }
+  #share[hidden], #shareCard[hidden], #feedback[hidden] { display:none; }
   .pad { display:grid; grid-template-columns:repeat(3, 46px); grid-template-rows:repeat(2, 40px);
          gap:6px; margin-top:14px; }
   .pad button { font:inherit; font-size:15px; cursor:pointer; color:var(--green-dim);
@@ -193,6 +194,7 @@
         <button class="restart" id="restart" type="button" data-i18n="restart">Restart (R)</button>
         <button class="restart" id="share" type="button" data-i18n="shareResult" hidden>Share result</button>
         <button class="restart" id="shareCard" type="button" data-i18n="shareImage" hidden>Share image</button>
+        <a class="restart" id="feedback" href="https://github.com/bscbai/token-wars/issues/new?template=playtest_feedback.md&amp;labels=playtest%2Cfeedback" target="_blank" rel="noopener" data-i18n="feedback" hidden>Give feedback</a>
       </div>
 
       <p class="note" data-i18n-html="controlsNote">
@@ -228,6 +230,7 @@
     <a href="./sandbox.html" data-i18n="footerAgent">Write an agent</a>
     <a href="./benchmark.html" data-i18n="footerBenchmark">Benchmark v0</a>
     <a href="https://github.com/bscbai/token-wars">GitHub</a>
+    <a href="https://github.com/bscbai/token-wars/issues/new?template=playtest_feedback.md&amp;labels=playtest%2Cfeedback" target="_blank" rel="noopener" data-i18n="feedback">Give feedback</a>
     <a href="https://github.com/bscbai/token-wars/blob/main/token-wars/docs/bot-protocol.en.md" data-i18n="footerProtocol">Bot protocol</a>
   </footer>
 

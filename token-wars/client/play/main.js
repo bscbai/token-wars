@@ -19,6 +19,7 @@ const BuiltinBrain = require('../../server/game/BuiltinBrain');
 const { rollArenaDamage } = require('../../server/game/arenaDamage');
 const { AI_MAPS } = require('../../shared/arenaMaps');
 const { MUTATORS, dailyInfo } = require('../../shared/dailyChallenge');
+const { dashPath } = require('../../shared/arenaDash');
 
 const TICK_MS = 50; // 20 Hz，与服务器同频
 const MATCH_MAX_MS = 120000;
@@ -54,6 +55,8 @@ const I18N = {
     skillDash: '␣ Dash',
     restart: 'Restart (R)',
     shareResult: 'Share result',
+    feedback: 'Give feedback',
+    cooldownAria: 'seconds cooldown remaining',
     howToPlay: 'How to play',
     introTitle: 'How to fight',
     introMove: '<b>WASD / arrows</b> move — on a phone, use the pad.',
@@ -115,6 +118,8 @@ const I18N = {
     skillDash: '␣ 冲刺',
     restart: '重开 (R)',
     shareResult: '分享战绩',
+    feedback: '提交试玩反馈',
+    cooldownAria: '秒冷却剩余',
     howToPlay: '操作说明',
     introTitle: '怎么打',
     introMove: '<b>WASD / 方向键</b> 移动——手机用上方方向键。',
@@ -195,6 +200,8 @@ const FMT = {
         : '';
       return `${daily}${line}\nPlay free in your browser: ${PLAY_URL}\nWrite your own bot: ${SANDBOX_URL}`;
     },
+    feedbackTitle: (o) => `[Playtest] ${o.mode} — ${o.result}`,
+    feedbackBody: (o) => `### Match context\n- Mode: ${o.mode}\n- Arena: ${o.map}\n- Result: ${o.result}\n- Time: ${o.time}s\n- Daily: ${o.daily}\n- Language: ${o.lang}\n- Viewport: ${o.viewport}\n\n### Quick rating\n- Fun (1–5):\n- Controls and goal clarity (1–5):\n\n### What most got in the way?\n- [ ] Nothing major\n- [ ] Controls or touch layout\n- [ ] Difficulty / damage / cooldowns\n- [ ] Unclear goal or feedback\n- [ ] Performance or bugs\n- [ ] Other:\n\n### What is the first thing we should improve?\n\n\n### What should we keep?\n\n\n### May we mention you in the changelog? (optional)\n`,
   },
   zh: {
     recordLine: (r) => `战绩 ${r.wins}胜–${r.losses}负${r.draws ? `–${r.draws}平` : ''}`
@@ -218,12 +225,15 @@ const FMT = {
         : '';
       return `${daily}${line}\n浏览器免费试玩：${PLAY_URL}\n自己写 bot：${SANDBOX_URL}`;
     },
+    feedbackTitle: (o) => `[试玩反馈] ${o.mode} — ${o.result}`,
+    feedbackBody: (o) => `### 对局信息\n- 模式：${o.mode}\n- 地图：${o.map}\n- 结果：${o.result}\n- 用时：${o.time}秒\n- 每日挑战：${o.daily}\n- 语言：${o.lang}\n- 视口：${o.viewport}\n\n### 快速评分\n- 趣味（1–5）：\n- 操作与目标清晰度（1–5）：\n\n### 最影响体验的问题\n- [ ] 没有明显问题\n- [ ] 操作或触屏布局\n- [ ] 难度 / 伤害 / 冷却\n- [ ] 目标或反馈不清晰\n- [ ] 性能或 bug\n- [ ] 其他：\n\n### 最希望我们先改进什么？\n\n\n### 哪些地方应该保留？\n\n\n### 是否可以在更新日志中提及你？（选填）\n`,
   },
 };
 const f = (key, ...args) => (FMT[lang][key] || FMT.en[key])(...args);
 
 const PLAY_URL = 'https://bscbai.github.io/token-wars/play.html';
 const SANDBOX_URL = 'https://bscbai.github.io/token-wars/sandbox.html';
+const FEEDBACK_URL = 'https://github.com/bscbai/token-wars/issues/new?template=playtest_feedback.md&labels=playtest%2Cfeedback';
 
 const RECORD_KEY = 'tw-play-record-v1';
 const defaultRecord = () => ({
@@ -394,6 +404,7 @@ function reset() {
   lastOutcome = null;
   ui.share.hidden = true;
   ui.shareCard.hidden = true;
+  ui.feedback.hidden = true;
   ui.resultCta.hidden = true;
   ui.resultText.textContent = '';
   ui.resultStats.textContent = '';
@@ -486,10 +497,11 @@ function tryDash(now) {
   if (!running || ended) return;
   if (you.skillOnCooldown('dodge_roll', now)) return;
   you.useSkill('dodge_roll', now, 0);
-  const dx = Math.sign(enemy.x - you.x);
-  const dy = Math.sign(enemy.y - you.y);
-  for (let step = 0; step < 3; step++) {
-    if (!tryMove(dx, dy)) break;
+  const path = dashPath(MAP, you, enemy, 3);
+  const destination = path[path.length - 1];
+  if (destination) {
+    you.x = destination.x;
+    you.y = destination.y;
   }
   draw();
   updateHud();
@@ -746,6 +758,28 @@ function finish(result) {
   updateHud();
   ui.share.hidden = false;
   ui.shareCard.hidden = false;
+  ui.feedback.hidden = false;
+}
+
+function updateFeedbackLink() {
+  if (!ui.feedback) return;
+  if (!lastOutcome) {
+    ui.feedback.href = FEEDBACK_URL;
+    return;
+  }
+  const resultKey = lastResult === 'win' ? 'resultWin' : (lastResult === 'loss' ? 'resultLoss' : 'resultDraw');
+  const context = {
+    mode: dailyMode ? t('dailyTitle') : t('match'),
+    map: mapNameOf(MAP),
+    result: t(resultKey),
+    time: secs(lastOutcome.ms),
+    daily: dailyMode ? `#${dailyMode.number} · ${mutLabel(dailyMode.mutator)}` : 'No',
+    lang,
+    viewport: `${window.innerWidth}x${window.innerHeight}`,
+  };
+  const title = encodeURIComponent(f('feedbackTitle', context));
+  const body = encodeURIComponent(f('feedbackBody', context));
+  ui.feedback.href = `${FEEDBACK_URL}&title=${title}&body=${body}`;
 }
 
 function renderResult() {
@@ -764,6 +798,7 @@ function renderResult() {
   ui.resultCta.textContent = t(ctaKey);
   ui.resultCta.href = `./sandbox.html?lang=${lang}`;
   ui.resultCta.hidden = false;
+  updateFeedbackLink();
   ui.result.classList.add('show');
   ui.result.dataset.result = lastResult;
 }
@@ -826,9 +861,13 @@ function updateHud() {
   ui.clock.textContent = formatClock(Math.max(0, matchMaxMs - elapsed));
   const now = performance.now();
   const pill = (el, id, label) => {
-    const ready = !you.skillOnCooldown(id, now);
-    el.textContent = label;
+    const skill = you.skills.find((s) => s.id === id);
+    const remaining = skill ? Math.max(0, skill.cooldown - (now - skill.lastUsed)) : 0;
+    const ready = remaining <= 0;
+    el.textContent = ready ? label : `${label} ${(remaining / 1000).toFixed(1)}s`;
     el.classList.toggle('ready', ready);
+    el.setAttribute('aria-disabled', String(!ready));
+    el.setAttribute('aria-label', ready ? label : `${label}, ${(remaining / 1000).toFixed(1)} ${t('cooldownAria')}`);
   };
   pill(ui.skillAttack, 'basic_attack', t('skillAttack'));
   pill(ui.skillBurst, 'token_burst', t('skillBurst'));
@@ -928,6 +967,7 @@ function boot() {
     restart: $('restart'),
     share: $('share'),
     shareCard: $('shareCard'),
+    feedback: $('feedback'),
     intro: $('intro'),
     introStart: $('introStart'),
     howto: $('howto'),

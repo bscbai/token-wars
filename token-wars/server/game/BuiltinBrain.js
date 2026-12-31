@@ -15,6 +15,7 @@
 'use strict';
 
 const { rollArenaDamage } = require('./arenaDamage');
+const { dashPath } = require('../../shared/arenaDash');
 
 class BuiltinBrain {
   /**
@@ -195,14 +196,13 @@ class BuiltinBrain {
     else if (dist(agent, enemy) > 2 && mobilityWeight > 50) {
       if (!agent.skillOnCooldown('dodge_roll', now)) {
         agent.useSkill('dodge_roll', now, 0);
-        const dx = Math.sign(enemy.x - agent.x);
-        const dy = Math.sign(enemy.y - agent.y);
         const range = 3 + (agent.getSpecialEffect('dodgeRangeBonus') || 0);
-        let nx = agent.x + dx * range;
-        let ny = agent.y + dy * range;
-        nx = Math.max(0, Math.min(map.width - 1, nx));
-        ny = Math.max(0, Math.min(map.height - 1, ny));
-        if (isWalkable(nx, ny)) { agent.x = nx; agent.y = ny; }
+        const path = dashPath(map, agent, enemy, range);
+        const destination = path[path.length - 1];
+        if (destination) {
+          agent.x = destination.x;
+          agent.y = destination.y;
+        }
         actionTaken = 'dash';
       }
     }

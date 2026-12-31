@@ -99,6 +99,11 @@ if (!fs.existsSync(path.join(OUT, 'gameplay.gif')) || fs.statSync(path.join(OUT,
   problems.push('gameplay.gif 缺失或文件异常');
 }
 
+const playHtml = read('play.html');
+for (const needle of ['id="feedback"', 'playtest_feedback.md', 'id="skillBurst"', 'id="resultStats"']) {
+  if (!playHtml.includes(needle)) problems.push(`play.html 缺少 ${needle}`);
+}
+
 const sandboxHtml = read('sandbox.html');
 for (const needle of [
   'id="historyList"', 'id="historyClear"', 'Benchmark history',
