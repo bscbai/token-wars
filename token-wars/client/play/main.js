@@ -198,7 +198,7 @@ const FMT = {
       const daily = o.daily
         ? `Token Wars Daily #${o.daily.number} (${o.daily.map} · ${o.daily.mut}).\n`
         : '';
-      return `${daily}${line}\nPlay free in your browser: ${PLAY_URL}\nWrite your own bot: ${SANDBOX_URL}`;
+      return `${daily}${line}\nPlay free in your browser: ${PLAY_URL}\nWrite your own bot: ${SANDBOX_URL}\nPlaytest feedback: ${FEEDBACK_URL}`;
     },
     feedbackTitle: (o) => `[Playtest] ${o.mode} — ${o.result}`,
     feedbackBody: (o) => `### Match context\n- Mode: ${o.mode}\n- Arena: ${o.map}\n- Result: ${o.result}\n- Time: ${o.time}s\n- Daily: ${o.daily}\n- Language: ${o.lang}\n- Viewport: ${o.viewport}\n\n### Quick rating\n- Fun (1–5):\n- Controls and goal clarity (1–5):\n\n### What most got in the way?\n- [ ] Nothing major\n- [ ] Controls or touch layout\n- [ ] Difficulty / damage / cooldowns\n- [ ] Unclear goal or feedback\n- [ ] Performance or bugs\n- [ ] Other:\n\n### What is the first thing we should improve?\n\n\n### What should we keep?\n\n\n### May we mention you in the changelog? (optional)\n`,
@@ -223,7 +223,7 @@ const FMT = {
       const daily = o.daily
         ? `Token Wars 每日挑战 #${o.daily.number}（${o.daily.map} · ${o.daily.mut}）。\n`
         : '';
-      return `${daily}${line}\n浏览器免费试玩：${PLAY_URL}\n自己写 bot：${SANDBOX_URL}`;
+      return `${daily}${line}\n浏览器免费试玩：${PLAY_URL}\n自己写 bot：${SANDBOX_URL}\n试玩反馈：${FEEDBACK_URL}`;
     },
     feedbackTitle: (o) => `[试玩反馈] ${o.mode} — ${o.result}`,
     feedbackBody: (o) => `### 对局信息\n- 模式：${o.mode}\n- 地图：${o.map}\n- 结果：${o.result}\n- 用时：${o.time}秒\n- 每日挑战：${o.daily}\n- 语言：${o.lang}\n- 视口：${o.viewport}\n\n### 快速评分\n- 趣味（1–5）：\n- 操作与目标清晰度（1–5）：\n\n### 最影响体验的问题\n- [ ] 没有明显问题\n- [ ] 操作或触屏布局\n- [ ] 难度 / 伤害 / 冷却\n- [ ] 目标或反馈不清晰\n- [ ] 性能或 bug\n- [ ] 其他：\n\n### 最希望我们先改进什么？\n\n\n### 哪些地方应该保留？\n\n\n### 是否可以在更新日志中提及你？（选填）\n`,
